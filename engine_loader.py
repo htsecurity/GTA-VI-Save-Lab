@@ -10,14 +10,12 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+from lab_messages import LabError
+
 
 ENGINE_VERSION = '1.36.2'
 MAIN_MODULES = ('challenges', 'featurelib', 'growth', 'levels', 'player', 'savedit', 'world')
 LOCK = Path(__file__).with_name('engine-sha256.json')
-
-
-class LabError(Exception):
-    """A recoverable local CLI failure."""
 
 
 class VerifiedModules(importlib.abc.MetaPathFinder, importlib.abc.Loader):
@@ -46,13 +44,13 @@ def load_engine(checkout):
     for name, digest in expected.items():
         source = directory / f'{name}.py'
         if not source.is_file():
-            raise LabError(f'Falta {name}.py en el motor. Usa el código oficial v{ENGINE_VERSION}.')
+            raise LabError('missing_engine_module', module=name, version=ENGINE_VERSION)
         with source.open('rb') as stream:
             data = stream.read(8 * 1024 * 1024 + 1).replace(b'\r\n', b'\n')
         if hashlib.sha256(data).hexdigest() != digest:
-            raise LabError(f'La huella de {name}.py no coincide con Save Garage v{ENGINE_VERSION}.')
+            raise LabError('engine_hash_mismatch', module=name, version=ENGINE_VERSION)
         if name in sys.modules:
-            raise LabError(f'El módulo {name} ya está cargado. Ejecuta el comando en un proceso nuevo.')
+            raise LabError('engine_module_loaded', module=name)
         sources[name] = (source, data)
 
     loader = VerifiedModules(sources)

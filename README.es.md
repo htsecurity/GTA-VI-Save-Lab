@@ -1,5 +1,7 @@
 # GTA VI Save Lab
 
+**Español** · [English](README.md)
+
 Editor local de guardados **descifrados** del modo historia de GTA VI. Inspecciona los atributos de Jason y Lucía, ajusta el perfil criminal de cada uno y desbloquea uno o los 61 trucos conocidos. Guarda los cambios en un archivo nuevo y verifica los valores escritos.
 
 Compatible con **Windows, Linux y macOS** con Python 3.10 o posterior. El mismo paquete de código y ejemplos sirve en los tres sistemas. Licencia GPL-3.0.
@@ -14,6 +16,17 @@ Para organizar, verificar y exportar copias de PS5, visita [HTransferPS5](https:
 4. Abre una terminal en la carpeta del editor. En **Windows**, usa `py -3` donde aparezca `python3`. En **macOS y Linux**, usa `python3`.
 
 En los ejemplos, sustituye `"./save-garage-1.36.2"` por la ruta real del motor. Si la ruta o el nombre contienen espacios, mantén las comillas.
+
+## Idioma de la consola
+
+La ayuda y los mensajes del editor están en español por defecto. Usa `--lang en` para inglés o `--lang es` para elegir español explícitamente. La opción funciona antes o después de `inspect` y `edit`.
+
+```sh
+python3 save_lab.py --lang en --help
+python3 save_lab.py edit --lang es --help
+```
+
+Las opciones y las claves JSON son las mismas en ambos idiomas. Los nombres de trucos, sus requisitos y los detalles de errores del motor, Python o el sistema conservan el texto de origen.
 
 ## Examinar una partida
 
@@ -81,10 +94,3 @@ python3 -m unittest discover -s tests -v
 ```
 
 Las pruebas públicas usan datos sintéticos. El repositorio distribuye código, documentación y ejemplos JSON. El motor de edición es [Save Garage](https://github.com/NotHGM/save-garage), con la tabla de 61 trucos acreditada a EizoVoid por su proyecto. Consulta [LICENSE](LICENSE).
-
-<details>
-<summary>English quick start</summary>
-
-Install Python 3.10 or later and extract the source archive of Save Garage v1.36.2. Pass its checkout as `--engine` and point `inspect` or `edit` at a decrypted GTA VI story save. Windows users can run the same commands with `py -3`. The output path must be new. To unlock every supported cheat, use `--unlock-cheats`. Use `--cheat` repeatedly for named selections and `--max-attributes` for both characters. For transfer management and backups, see [HTransferPS5](https://github.com/htsecurity/HTransferPS5).
-
-</details>

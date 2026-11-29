@@ -8,9 +8,11 @@ import os
 import struct
 import sys
 import tempfile
+from functools import partial
 from pathlib import Path
 
-from engine_loader import LabError, load_engine
+from engine_loader import ENGINE_VERSION, load_engine
+from lab_messages import DEFAULT_LANGUAGE, LANGUAGES, LabError, localize_argument_error, translate
 
 
 PLAYERS = ('lucia', 'jason')
@@ -22,21 +24,21 @@ VALUE_OPTIONS = ('lucia_profile', 'jason_profile', 'health')
 
 def read_file(path, limit):
     if not path.is_file():
-        raise LabError('Indica la ruta de un archivo local.')
+        raise LabError('local_file')
     with path.open('rb') as stream:
         data = stream.read(limit + 1)
     if len(data) > limit:
-        raise LabError('El archivo supera el tamaño admitido.')
+        raise LabError('file_size')
     return data
 
 
 def parse_story(data, engine):
     if len(data) < 16 or data[:4] != b'JSAV':
-        raise LabError('Se requiere un archivo JSAV descifrado del modo historia.')
+        raise LabError('jsav_required')
     count = sum(struct.unpack_from('<II', data, 8))
     offset = 16 + count * 20
     if count == 0 or offset > len(data):
-        raise LabError('La tabla de secciones JSAV no es válida.')
+        raise LabError('invalid_sections')
     required = {engine.challenges.SEC, engine.featurelib.STATS, engine.growth.SEC}
     sections = set()
     arrays = []
@@ -46,7 +48,7 @@ def parse_story(data, engine):
         section, _, _, start, size = struct.unpack_from('<IIIII', data, 16 + index * 20)
         stop = start + size
         if size == 0 or start < offset or stop > len(data):
-            raise LabError('Una sección JSAV solapa otra o excede el archivo.')
+            raise LabError('section_overlaps')
         offset = stop
         doc = json.loads(data[start:stop])
         wrapper = doc.get(engine.featurelib.CODE) if isinstance(doc, dict) else None
@@ -54,26 +56,26 @@ def parse_story(data, engine):
         if not isinstance(section_data, dict):
             continue
         if section in required and section in sections:
-            raise LabError('El archivo repite una sección del modo historia.')
+            raise LabError('duplicate_section')
         sections.add(section)
         if id_key not in section_data and state_key not in section_data:
             continue
         ids = unlock_values(section_data.get(id_key), 'int_array', -(1 << 31), (1 << 32) - 1)
         states = unlock_values(section_data.get(state_key), 'char_array', 0, 255)
         if len(ids) != len(states):
-            raise LabError('Las listas de desbloqueos tienen longitudes distintas.')
+            raise LabError('unlock_lengths')
         arrays.append((section, tuple(zip(ids, states))))
     if not required <= sections or not arrays:
-        raise LabError('El archivo no contiene las secciones esperadas de GTA VI modo historia.')
+        raise LabError('missing_sections')
     return tuple(arrays)
 
 
 def unlock_values(value, content_type, minimum, maximum):
     if not isinstance(value, dict) or value.get('$content') != content_type:
-        raise LabError('La estructura de desbloqueos no es compatible.')
+        raise LabError('unlock_structure')
     values = value.get('$data', [])
     if not isinstance(values, list) or any(type(v) is not int or not minimum <= v <= maximum for v in values):
-        raise LabError('Hay datos de desbloqueo fuera del rango esperado.')
+        raise LabError('unlock_range')
     return values
 
 
@@ -81,16 +83,16 @@ def call_engine(function, *args):
     try:
         return function(*args)
     except Exception as error:
-        raise LabError(f'El motor no pudo procesar la copia ({error}).') from error
+        raise LabError('engine_process', error=error) from error
 
 
 def read_cheats(data, engine):
     state = call_engine(engine.challenges.read_cheats, data)
     if state['problem'] or len(state['cheats']) != CHEAT_COUNT or not state['storyFlag']:
-        raise LabError('La estructura de trucos de este guardado de historia no es compatible.')
+        raise LabError('cheat_structure')
     ids = [int(cheat['id'], 16) for cheat in state['cheats']]
     if len(set(ids)) != CHEAT_COUNT or int(state['storyFlag']['id'], 16) in ids:
-        raise LabError('Los identificadores de trucos de este guardado están repetidos.')
+        raise LabError('duplicate_cheats')
     return state
 
 
@@ -125,7 +127,7 @@ def read_options(args, engine):
     if args.config is not None:
         settings = json.loads(read_file(args.config, 32 * 1024))
         if not isinstance(settings, dict) or set(settings) - known:
-            raise LabError('La configuración contiene opciones desconocidas.')
+            raise LabError('unknown_config')
     for option in known:
         value = getattr(args, option)
         if value is not None:
@@ -133,7 +135,7 @@ def read_options(args, engine):
 
     for name in FLAG_OPTIONS:
         if name in settings and type(settings[name]) is not bool:
-            raise LabError(f'La opción {name} debe ser true o false.')
+            raise LabError('boolean_option', name=name)
     for name in VALUE_OPTIONS:
         if name not in settings:
             continue
@@ -142,19 +144,19 @@ def read_options(args, engine):
             engine.player.PROFILE_MIN, engine.player.PROFILE_MAX,
         )
         if type(value) not in (float, int) or not low <= value <= high or not math.isfinite(value):
-            raise LabError(f'La opción {name} debe ser un número de {low:g} a {high:g}.')
+            raise LabError('range_option', name=name, low=low, high=high)
     picks = settings.get('cheat')
     if picks is not None and (not isinstance(picks, list) or not 1 <= len(picks) <= CHEAT_COUNT
                               or any(not isinstance(name, str) or not 1 <= len(name.strip()) <= 100 for name in picks)):
-        raise LabError('Indica entre 1 y 61 nombres o identificadores en cheat.')
+        raise LabError('cheat_count')
     if picks and settings.get('unlock_cheats'):
-        raise LabError('Elige --unlock-cheats o una selección con --cheat.')
+        raise LabError('cheat_conflict')
     if settings.get('allow_before_ending') and not (settings.get('unlock_cheats') or picks):
-        raise LabError('--allow-before-ending requiere seleccionar trucos.')
+        raise LabError('before_ending_requires_cheats')
     if not any(settings.get(name) for name in ('unlock_cheats', 'cheat', 'max_attributes', 'full_armour')) and not (
         set(VALUE_OPTIONS) & settings.keys()
     ):
-        raise LabError('Indica al menos un cambio para editar la copia.')
+        raise LabError('no_edits')
     return settings
 
 
@@ -187,15 +189,15 @@ def verify_world(data, edit, engine):
             if 'profile' in wanted:
                 target = float(engine.player.profile_token(wanted['profile']))
                 if players[who]['profile'] != target:
-                    raise LabError(f'El perfil de {who} no coincide con el valor solicitado.')
+                    raise LabError('profile_mismatch', who=who)
             if wanted.get('meter') == 'full' and players[who]['meter'] < engine.player.METER_FULL:
-                raise LabError(f'El medidor especial de {who} no está lleno.')
+                raise LabError('incomplete_meter', who=who)
             if wanted.get('vest') and players[who]['vest']['state'] != 'worn':
-                raise LabError(f'El chaleco de {who} no quedó equipado.')
+                raise LabError('missing_vest', who=who)
             if 'skills' in wanted:
                 actual = players[who]['skills']
                 if not actual or min(actual) < wanted['skills']:
-                    raise LabError(f'Las habilidades de {who} no alcanzan el valor solicitado.')
+                    raise LabError('skill_mismatch', who=who)
     for module, name, column, flag in (
         (engine.growth, 'growth', 'capacities', 'consistent'),
         (engine.levels, 'levels', 'levels', 'stat'),
@@ -204,19 +206,19 @@ def verify_world(data, edit, engine):
             continue
         result = call_engine(module.read, data)
         if result['problem']:
-            raise LabError(f'No se pudieron verificar los valores de {name}.')
+            raise LabError('attribute_verification', name=name)
         actual = {character['key']: character[column] for character in result['characters']}
         for who, attrs in edit[name].items():
             for key, target in attrs.items():
                 entry = actual[who][key]
                 if entry['value'] != target or entry[flag] != (True if flag == 'consistent' else target):
-                    raise LabError(f'El valor {key} de {who} no coincide con el valor solicitado.')
+                    raise LabError('attribute_mismatch', key=key, who=who)
     if 'health' in edit or 'armour' in edit:
         world = call_engine(engine.world.read, data)
         if 'health' in edit and not math.isclose(world['health'], edit['health'], abs_tol=0.000001):
-            raise LabError('La salud no coincide con el valor solicitado.')
+            raise LabError('health_mismatch')
         if 'armour' in edit and world['armour'] < world['armourMax']:
-            raise LabError('El blindaje no está lleno.')
+            raise LabError('incomplete_armour')
 
 
 def select_cheats(cheats, picks):
@@ -229,7 +231,7 @@ def select_cheats(cheats, picks):
     for pick in picks:
         key = pick.strip().casefold().removeprefix('0x')
         if key not in by_name:
-            raise LabError(f'Truco desconocido: {pick}. Usa inspect --list-cheats.')
+            raise LabError('unknown_cheat', pick=pick)
         chosen.append(by_name[key])
     return list(dict.fromkeys(chosen))
 
@@ -241,7 +243,7 @@ def edit_story(data, original_unlocks, cheats, settings, engine):
     if world:
         result, log = call_engine(engine.savedit.apply, result, {'world': world})
         if parse_story(result, engine) != original_unlocks or read_cheats(result, engine) != cheats:
-            raise LabError('Los cambios del personaje alteraron datos de desbloqueo.')
+            raise LabError('character_changed_unlocks')
         verify_world(result, world, engine)
 
     if settings.get('unlock_cheats') or settings.get('cheat'):
@@ -261,22 +263,22 @@ def edit_story(data, original_unlocks, cheats, settings, engine):
             for section, values in original_unlocks
         )
         if parse_story(result, engine) != expected:
-            raise LabError('El motor produjo cambios inesperados en las listas de desbloqueos.')
+            raise LabError('unexpected_unlocks')
         after = read_cheats(result, engine)
         original_cheats = {row['id']: row for row in cheats['cheats']}
         for row in after['cheats']:
             if row['id'] in targeted_cheats:
                 if not (row['unlocked'] and row['trackerDone']):
-                    raise LabError('No se pudo verificar un desbloqueo seleccionado.')
+                    raise LabError('unlock_verification')
             elif row != original_cheats[row['id']]:
-                raise LabError('Cambió un truco que no estaba seleccionado.')
+                raise LabError('unselected_cheat_changed')
         verify_world(result, world, engine)
     return result, log
 
 
 def write_new_file(destination, data):
     if destination.exists() or destination.is_symlink():
-        raise LabError('La ruta de salida ya existe. Indica un archivo nuevo.')
+        raise LabError('output_exists')
     parent = destination.parent.resolve(strict=True)
     fd, temporary = tempfile.mkstemp(prefix='.save-lab-', dir=parent)
     temporary = Path(temporary)
@@ -290,32 +292,84 @@ def write_new_file(destination, data):
         try:
             os.link(temporary, parent / destination.name)
         except FileExistsError as error:
-            raise LabError('La ruta de salida ya existe. Indica un archivo nuevo.') from error
+            raise LabError('output_exists') from error
         except OSError as error:
-            raise LabError('La carpeta de salida requiere un disco local compatible con enlaces físicos.') from error
+            raise LabError('output_filesystem') from error
     finally:
         temporary.unlink()
 
 
+class LabHelpFormatter(argparse.HelpFormatter):
+    def __init__(self, prog, usage_prefix):
+        super().__init__(prog)
+        self.usage_prefix = usage_prefix
+
+    def add_usage(self, usage, actions, groups, prefix=None):
+        super().add_usage(usage, actions, groups, self.usage_prefix if prefix is None else prefix)
+
+
+class LabArgumentParser(argparse.ArgumentParser):
+    def __init__(self, *, language, **kwargs):
+        self.language = language
+        localize = partial(translate, language)
+        formatter = partial(LabHelpFormatter, usage_prefix=localize('help_usage'))
+        super().__init__(formatter_class=formatter, add_help=False, **kwargs)
+        self._positionals.title = localize('help_positionals')
+        self._optionals.title = localize('help_options')
+        self.add_argument('-h', '--help', action='help', help=localize('help_help'))
+        self.add_argument('--lang', choices=LANGUAGES, default=argparse.SUPPRESS, help=localize('help_language'))
+
+    def error(self, message):
+        self.print_usage(sys.stderr)
+        self.exit(2, f'{self.prog}: error: {localize_argument_error(self.language, message)}\n')
+
+    def _get_option_tuples(self, option_string):
+        # argparse handles exact matches separately. Keep --lang out of
+        # abbreviation matching so existing prefixes like --l still work.
+        matches = super()._get_option_tuples(option_string)
+        return [match for match in matches if match[1] != '--lang']
+
+
+def select_language(argv):
+    # argparse handles and validates the option. This pass lets even early
+    # help or error messages use the requested language.
+    language = DEFAULT_LANGUAGE
+    for index, argument in enumerate(argv):
+        if argument == '--':
+            break
+        flag, equals, value = argument.partition('=')
+        if flag == '--lang':
+            if not equals and index + 1 < len(argv):
+                value = argv[index + 1]
+            if value in LANGUAGES:
+                language = value
+    return language
+
+
 def parse_args(argv):
-    parser = argparse.ArgumentParser(description='Examina y edita una copia local del modo historia de GTA VI.')
-    parser.add_argument('--engine', type=Path, required=True, help='carpeta del código oficial de Save Garage v1.36.2')
-    commands = parser.add_subparsers(dest='command', required=True)
-    inspect = commands.add_parser('inspect', help='lee la copia y muestra sus valores y SHA-256')
-    inspect.add_argument('source', type=Path, help='archivo JSAV descifrado')
-    inspect.add_argument('--list-cheats', action='store_true', help='muestra nombres, identificadores y condiciones')
-    edit = commands.add_parser('edit', help='aplica cambios y crea un archivo JSAV nuevo')
-    edit.add_argument('source', type=Path, help='archivo JSAV descifrado')
-    edit.add_argument('--output', type=Path, required=True, help='ruta para un archivo nuevo')
-    edit.add_argument('--config', type=Path, help='archivo JSON de opciones')
-    edit.add_argument('--unlock-cheats', action='store_true', default=None, help='desbloquea los 61 trucos compatibles')
-    edit.add_argument('--cheat', action='append', help='desbloquea un truco por nombre o identificador, repetible')
-    edit.add_argument('--full-armour', action='store_true', default=None, help='llena y equipa chalecos que ya pertenezcan a cada personaje')
-    edit.add_argument('--allow-before-ending', action='store_true', default=None, help='activa la bandera anterior al final')
-    edit.add_argument('--max-attributes', action='store_true', default=None, help='maximiza capacidades, niveles y habilidades')
-    edit.add_argument('--lucia-profile', type=float, help='puntuación del perfil criminal de Lucia')
-    edit.add_argument('--jason-profile', type=float, help='puntuación del perfil criminal de Jason')
-    edit.add_argument('--health', type=float, help='salud actual de quien protagoniza el guardado')
+    argv = sys.argv[1:] if argv is None else list(argv)
+    language = select_language(argv)
+    localize = partial(translate, language)
+    parser_class = partial(LabArgumentParser, language=language)
+    parser = parser_class(description=localize('help_description'))
+    parser.set_defaults(lang=DEFAULT_LANGUAGE)
+    parser.add_argument('--engine', type=Path, required=True, help=localize('help_engine', version=ENGINE_VERSION))
+    commands = parser.add_subparsers(dest='command', required=True, parser_class=parser_class)
+    inspect = commands.add_parser('inspect', help=localize('help_inspect'))
+    inspect.add_argument('source', type=Path, help=localize('help_source'))
+    inspect.add_argument('--list-cheats', action='store_true', help=localize('help_list_cheats'))
+    edit = commands.add_parser('edit', help=localize('help_edit'))
+    edit.add_argument('source', type=Path, help=localize('help_source'))
+    edit.add_argument('--output', type=Path, required=True, help=localize('help_output'))
+    edit.add_argument('--config', type=Path, help=localize('help_config'))
+    edit.add_argument('--unlock-cheats', action='store_true', default=None, help=localize('help_unlock_cheats'))
+    edit.add_argument('--cheat', action='append', help=localize('help_cheat'))
+    edit.add_argument('--full-armour', action='store_true', default=None, help=localize('help_full_armour'))
+    edit.add_argument('--allow-before-ending', action='store_true', default=None, help=localize('help_before_ending'))
+    edit.add_argument('--max-attributes', action='store_true', default=None, help=localize('help_max_attributes'))
+    edit.add_argument('--lucia-profile', type=float, help=localize('help_lucia_profile'))
+    edit.add_argument('--jason-profile', type=float, help=localize('help_jason_profile'))
+    edit.add_argument('--health', type=float, help=localize('help_health'))
     return parser.parse_args(argv)
 
 
@@ -340,7 +394,8 @@ def main(argv=None):
                 write_new_file(args.output, result)
         print(json.dumps(report, indent=2, allow_nan=False))
     except (LabError, OSError, ImportError, ValueError, TypeError, KeyError, OverflowError) as error:
-        print(f'Error: {error}', file=sys.stderr)
+        message = error.localized(args.lang) if isinstance(error, LabError) else str(error)
+        print(f'Error: {message}', file=sys.stderr)
         return 1
     return 0
 

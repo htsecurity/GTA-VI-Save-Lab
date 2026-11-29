@@ -3,6 +3,8 @@ import hashlib
 import io
 import json
 import struct
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -20,6 +22,7 @@ CHEAT_IDS = list(range(61))
 MARKER, OTHER = 99, 100
 CAP_MAX = {'healthmax': 100, 'staminamax': 100, 'meleestaminamax': 100, 'specialabilitymax': 100}
 LEVEL_MAX = {'muscle': 4, 'cardio': 3, 'focus': 3}
+CLI = Path(save_lab.__file__)
 
 
 def pack_save(sections):
@@ -102,6 +105,45 @@ def stats_read(data, key, columns, convert):
     } for who in ('lucia', 'jason')]}
 
 
+class CLILanguageTest(unittest.TestCase):
+    def invoke(self, *args):
+        return subprocess.run(
+            [sys.executable, '-X', 'utf8', str(CLI), *map(str, args)],
+            capture_output=True, text=True, encoding='utf-8',
+        )
+
+    def test_help_uses_selected_language_on_main_and_subcommand(self):
+        for args, heading, text in (
+            (('--help',), 'uso:', 'Examina y edita'),
+            (('--lang=en', '--help'), 'usage:', 'Inspect and edit'),
+            (('edit', '--lang', 'en', '--help'), 'usage:', 'unlock a cheat by name or ID'),
+            (('inspect', '--lang', 'es', '--help'), 'uso:', 'muestra nombres, identificadores y condiciones'),
+        ):
+            with self.subTest(args=args):
+                result = self.invoke(*args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(heading, result.stdout)
+                self.assertIn(text, result.stdout)
+
+    def test_engine_loader_errors_use_selected_language(self):
+        with tempfile.TemporaryDirectory() as work:
+            checkout = Path(work)
+            source = checkout / 'story.jsav'
+            source.write_bytes(fixture())
+            for language, text in (('en', 'Use the official v1.36.2 source'), ('es', 'Usa el código oficial v1.36.2')):
+                with self.subTest(language=language):
+                    result = self.invoke('--engine', checkout, 'inspect', source, '--lang', language)
+                    self.assertEqual(result.returncode, 1, result.stderr)
+                    self.assertIn(text, result.stderr)
+
+    def test_required_argument_errors_use_selected_language(self):
+        for language, text in (('en', 'arguments are required'), ('es', 'argumentos son obligatorios')):
+            with self.subTest(language=language):
+                result = self.invoke('--lang', language, 'inspect', 'missing.jsav')
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(text, result.stderr)
+
+
 class SaveLabTest(unittest.TestCase):
     def setUp(self):
         self.work = tempfile.TemporaryDirectory()
@@ -143,6 +185,17 @@ class SaveLabTest(unittest.TestCase):
         self.assertEqual(report['players']['lucia']['profile'], -25.0)
         self.assertEqual(report['cheats']['unlocked'], 0)
         self.assertEqual(list(self.path.iterdir()), [self.source])
+
+    def test_language_keeps_json_reports_identical(self):
+        default = self.run_cli('inspect', self.source, '--list-cheats')
+        english = self.run_cli('--lang', 'en', 'inspect', self.source, '--list-cheats')
+        self.assertEqual(english, default)
+        self.assertEqual(english[0], 0)
+
+    def test_language_option_preserves_existing_list_cheats_abbreviation(self):
+        status, stdout, err = self.run_cli('inspect', self.source, '--l')
+        self.assertEqual(status, 0, err)
+        self.assertEqual(len(json.loads(stdout)['cheats']['entries']), 61)
 
     def test_attributes_preserve_every_unlock_and_original(self):
         status, stdout, err = self.run_cli(

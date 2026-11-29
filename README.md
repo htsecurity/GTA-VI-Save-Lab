@@ -17,10 +17,21 @@ To organize, verify, and export PS5 backups, see [HTransferPS5](https://github.c
 
 Replace `"./save-garage-1.36.2"` in the examples with the actual engine path. Keep the quotation marks if the path or filename contains spaces.
 
+## Command-line language
+
+Use `--lang en` for English help and editor messages. Spanish is the default and you can select it explicitly with `--lang es`. The option works before or after `inspect` or `edit`.
+
+```sh
+python3 save_lab.py --lang en --help
+python3 save_lab.py edit --lang en --help
+```
+
+Command options and JSON keys are the same in both languages. Cheat names, requirements, and error details from the engine, Python, or the operating system retain their original wording.
+
 ## Inspect a save
 
 ```sh
-python3 save_lab.py --engine "./save-garage-1.36.2" inspect "./SARC0004" --list-cheats
+python3 save_lab.py --lang en --engine "./save-garage-1.36.2" inspect "./SARC0004" --list-cheats
 ```
 
 The JSON report shows current health, capacities, levels, criminal profile scores, the file hash, and cheat information. `--list-cheats` adds names, IDs, and requirements. Keep the report alongside your backups if it contains a hash of your save.
@@ -30,13 +41,13 @@ The JSON report shows current health, capacities, levels, criminal profile score
 Run this command to unlock all supported cheats in a save with the story completed.
 
 ```sh
-python3 save_lab.py --engine "./save-garage-1.36.2" edit "./SARC0004" --output "./SARC0004-cheats" --unlock-cheats
+python3 save_lab.py --lang en --engine "./save-garage-1.36.2" edit "./SARC0004" --output "./SARC0004-cheats" --unlock-cheats
 ```
 
 To unlock individual cheats, repeat `--cheat` with the name or ID shown in the report.
 
 ```sh
-python3 save_lab.py --engine "./save-garage-1.36.2" edit "./SARC0004" --output "./SARC0004-selected" --cheat "Body Armor" --cheat "Infinite Ammo"
+python3 save_lab.py --lang en --engine "./save-garage-1.36.2" edit "./SARC0004" --output "./SARC0004-selected" --cheat "Body Armor" --cheat "Infinite Ammo"
 ```
 
 For each selected cheat, the editor completes its tracker and sets its flag in the save’s unlock lists. Those edits are sufficient after the story is complete. To try cheats before the ending, `--allow-before-ending` also sets the flag that enables post-story features. Other menus may become visible early. [Unlock lists and tracker implementation in Save Garage](https://github.com/NotHGM/save-garage/commit/bf085451fc18fe4a1ddf85bbf7cb302ebdc52baf)
@@ -46,7 +57,7 @@ The engine recognizes 61 cheats. Its current catalog lacks an unlock ID for **Su
 ## Attributes and criminal profiles
 
 ```sh
-python3 save_lab.py --engine "./save-garage-1.36.2" edit "./SARC0004" --output "./SARC0004-attributes" --max-attributes --full-armour --health 250 --jason-profile 0 --lucia-profile 0
+python3 save_lab.py --lang en --engine "./save-garage-1.36.2" edit "./SARC0004" --output "./SARC0004-attributes" --max-attributes --full-armour --health 250 --jason-profile 0 --lucia-profile 0
 ```
 
 | Option | Effect |
@@ -67,7 +78,7 @@ To reproduce a rating such as **Violent**, find another save of yours with that 
 Copy the [attributes example](examples/max-attributes.json) or [single-cheat example](examples/one-cheat.json). Remove any keys for changes you wish to skip. Command-line options override matching JSON settings.
 
 ```sh
-python3 save_lab.py --engine "./save-garage-1.36.2" edit "./SARC0004" --output "./SARC0004-new" --config "./examples/max-attributes.json"
+python3 save_lab.py --lang en --engine "./save-garage-1.36.2" edit "./SARC0004" --output "./SARC0004-new" --config "./examples/max-attributes.json"
 ```
 
 ## Load the edited copy on PS5
