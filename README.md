@@ -10,7 +10,7 @@
 GTA VI Save Lab is a free desktop app that edits **decrypted** GTA VI story-mode saves on your computer. Raise your money up to what the game lets you spend, complete parts of the 100% checklist, unlock cheats, adjust Jason and Lucía, and browse every stat. It never changes the file you open: each edit goes into a new file, and the values written are read back and checked. There is nothing else to install: the app brings its own Python and the Save Garage 1.36.2 editing engine.
 
 > [!NOTE]
-> **Where things stand.** Save Lab 1.0.0 was tested end to end on a copy of a real save on a Mac: open, edit, save the copy, read it back. Nobody has loaded a Save Lab copy on a PS5 yet, so keep a backup of your save.
+> **Where things stand.** During development, edited saves made by the same AI that built Save Lab, with Save Garage's engine (the engine inside Save Lab, in an earlier version), were loaded on our PS5 and worked: money and 100% checklist parts. Cheats marked that way did not show up in game, which is why cheats stay Experimental. Save Lab 1.0.0 itself was tested end to end on a copy of a real save on a Mac (open, edit, save the copy, read it back), but a copy saved by Save Lab 1.0 has not been loaded on a PS5 yet. It should work the same way; keep a backup of your save anyway.
 
 > [!TIP]
 > **Support the project ⭐** If GTA VI Save Lab gets enough support (stars, shares, feedback), I'll record the whole process for real on my own PS5, step by step: downloading the save, editing it and loading it back so it works. Star the repo and share it if you want that video.
