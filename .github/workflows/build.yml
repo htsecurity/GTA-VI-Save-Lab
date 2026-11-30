@@ -1,0 +1,141 @@
+name: Test, package and release
+on:
+  # Every push to main runs the whole matrix, so a release tag is never the first run of the Windows and Linux legs.
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  version:
+    name: Tag matches package.json
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: On a tag build, the tag must be v + package.json's version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          expected="v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "$expected" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json ($expected)."
+            exit 1
+          fi
+
+  python:
+    needs: [version]
+    name: Python ${{ matrix.python }} on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+        python: ['3.12']
+        include:
+          - os: ubuntu-24.04
+            python: '3.10'
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -s tests -v
+      - run: python save_lab.py --help
+      - run: python save_lab.py --lang en --help
+
+  desktop:
+    needs: [version]
+    name: Desktop app on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            dist: dist:mac
+            app: 'dist/mac-arm64/GTA VI Save Lab.app/Contents/MacOS/GTA VI Save Lab'
+          - os: windows-2025
+            dist: dist:win
+            app: 'dist/win-unpacked/GTA VI Save Lab.exe'
+          - os: ubuntu-24.04
+            dist: dist:linux
+            app: 'dist/linux-unpacked/gta-vi-save-lab'
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - name: Playwright UI tests
+        run: npm run test:ui
+      - name: Fetch the bundled Python and package
+        run: npm run ${{ matrix.dist }}
+      - name: Allow the Chromium sandbox (Ubuntu 24.04 restricts user namespaces)
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Smoke test the packaged app
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -a "${{ matrix.app }}" --smoke
+          else
+            "${{ matrix.app }}" --smoke
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ runner.os }}
+          if-no-files-found: error
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.exe
+            dist/*.AppImage
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [python, desktop]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installers-*
+          path: installers
+          merge-multiple: true
+      - name: Package the portable command-line editor
+        run: >-
+          git archive --format=zip --prefix=GTA-VI-Save-Lab/ --output=installers/GTA-VI-Save-Lab-cli-portable.zip HEAD
+          savelab vendor/save-garage engine_loader.py engine-sha256.json lab_messages.py save_lab.py examples
+          README.md README.es.md CHANGELOG.md CONTRIBUTING.md RUN.md docs/screenshots LICENSE
+      - name: Publish the GitHub release (safe to re-run)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          notes="docs/release-notes/$GITHUB_REF_NAME.md"
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            if [ -f "$notes" ]; then
+              gh release create "$GITHUB_REF_NAME" --verify-tag --notes-file "$notes"
+            else
+              gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+            fi
+          fi
+          gh release upload "$GITHUB_REF_NAME" --clobber installers/*

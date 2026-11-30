@@ -1,0 +1,679 @@
+// The editor page, loaded from disk the way the desktop app loads it, driven against tests/ui/fake-bridge.js.
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { test, expect } from 'playwright/test';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const fileUrl = relative => pathToFileURL(path.join(ROOT, relative)).href;
+const CREDIT = 'Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)';
+
+async function start(page, options = {}) {
+  await page.addInitScript(value => { window.__fakeBridgeOptions = value; }, options);
+  await page.goto(fileUrl('ui/index.html') + '?bridge=fake');
+}
+
+async function openSave(page, options = {}) {
+  await start(page, options);
+  await page.getByRole('button', { name: 'Open save' }).click();
+  await expect(page.getByRole('tab', { name: 'Overview' })).toBeVisible();
+}
+
+const lastSave = page => page.evaluate(() => window.__fakeBridge.lastSave);
+
+test('unlock all cheats and save a copy', async ({ page }) => {
+  await page.goto(fileUrl('ui/index.html') + '?bridge=fake');
+  await page.getByRole('button', { name: 'Open save' }).click();
+  await page.getByRole('tab', { name: 'Cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await expect(page.getByText('Experimental')).toBeVisible();
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect(await page.evaluate(() => window.__fakeBridge.lastSave.plan)).toEqual({ cheats: 'all' });
+  await expect(page.getByRole('status')).toContainText('Saved');
+});
+
+test('switches to Spanish', async ({ page }) => {
+  await openSave(page);
+  await page.getByLabel('Language').selectOption('es');
+  await expect(page.getByRole('tab', { name: 'Trucos' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Guardar copia editada' })).toBeVisible();
+  expect(await page.evaluate(() => window.__fakeBridge.language)).toBe('es');
+});
+
+test('non-JSAV file shows the friendly error', async ({ page }) => {
+  await start(page, { openError: 'jsav_required' });
+  await page.getByRole('button', { name: 'Open save' }).click();
+  await expect(page.getByRole('alert')).toContainText("This isn't a decrypted GTA VI story save");
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save edited copy' })).toHaveCount(0);
+});
+
+test('a bad second file leaves nothing of the first one to edit', async ({ page }) => {
+  await openSave(page, { secondOpenError: 'jsav_required' });
+  await page.getByRole('tab', { name: 'Cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Open another' }).click();
+  await expect(page.getByRole('alert')).toContainText("This isn't a decrypted GTA VI story save");
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save edited copy' })).toHaveCount(0);
+});
+
+test.describe('system language', () => {
+  test.describe('Spanish system', () => {
+    test.use({ locale: 'es-ES' });
+    test('opens in Spanish', async ({ page }) => {
+      await start(page);
+      await expect(page.getByRole('button', { name: 'Abrir partida' })).toBeVisible();
+    });
+  });
+  test.describe('French system', () => {
+    test.use({ locale: 'fr-FR' });
+    test('falls back to English', async ({ page }) => {
+      await start(page);
+      await expect(page.getByRole('button', { name: 'Open save' })).toBeVisible();
+    });
+  });
+});
+
+test('a save without stored balances explains why and other edits still save', async ({ page }) => {
+  await openSave(page, { money: { items: [], note: 'zero_not_stored' } });
+  await page.getByRole('tab', { name: 'Money' }).click();
+  await expect(page.getByText('No balances to edit')).toBeVisible();
+  await expect(page.getByRole('table')).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect((await lastSave(page)).plan).toEqual({ cheats: 'all' });
+});
+
+test('a section the engine cannot read is unavailable on its own', async ({ page }) => {
+  await openSave(page, { unavailable: ['stats'], unavailableParts: ['hoops'] });
+  await page.getByRole('tab', { name: 'Stats' }).click();
+  await expect(page.getByRole('tabpanel')).toContainText('Not available for this save');
+  await page.getByRole('tab', { name: 'Completion' }).click();
+  await expect(page.getByRole('checkbox', { name: /hoops/i })).toBeDisabled();
+  await expect(page.getByRole('checkbox', { name: /gyms/i })).toBeEnabled();
+  await page.getByRole('tab', { name: 'Cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect((await lastSave(page)).plan).toEqual({ cheats: 'all' });
+});
+
+test('an existing output file is refused and nothing is written', async ({ page }) => {
+  await openSave(page, { saveError: 'output_exists' });
+  await page.getByRole('tab', { name: 'Cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  await expect(page.getByRole('status')).toContainText('already exists');
+  expect(await lastSave(page)).toBeNull();
+});
+
+test('choosing the input file as the output is refused before saving', async ({ page }) => {
+  const source = '/Users/tester/GTA VI/story.jsav';
+  await openSave(page, { path: source, chooseOutput: source });
+  await page.getByRole('tab', { name: 'Cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  await expect(page.getByRole('status')).toContainText('never overwrites');
+  expect(await page.evaluate(() => window.__fakeBridge.saveAttempts)).toBe(0);
+});
+
+test('paths with spaces, accents and a drive letter stay unchanged', async ({ page }) => {
+  const source = 'C:\\Users\\Ñu ño\\Partidas GTA\\story save 1';
+  await openSave(page, { path: source });
+  expect(await page.evaluate(() => window.__fakeBridge.lastOpen.path)).toBe(source);
+  await expect(page.getByTestId('source-path')).toHaveText(source);
+  await page.getByRole('tab', { name: 'Cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect(await page.evaluate(() => window.__fakeBridge.lastSuggested)).toBe(`${source}-edited`);
+  expect((await lastSave(page)).output).toBe(`${source}-edited`);
+  await expect(page.getByRole('status')).toContainText(`${source}-edited`);
+});
+
+test('the suggested output keeps the extension last', async ({ page }) => {
+  await openSave(page, { path: '/Users/tester/GTA.VI saves/story.jsav' });
+  await page.getByRole('tab', { name: 'Cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect(await page.evaluate(() => window.__fakeBridge.lastSuggested)).toBe('/Users/tester/GTA.VI saves/story-edited.jsav');
+});
+
+test('money: to max, limits, warnings and the stacks switch', async ({ page }) => {
+  const items = [
+    { id: '0:912:bank', kind: 'bank', owner: 'family', value: 300000, max: 223844, maxStacks: 8723844, min: 1000 },
+    { id: '0:970:cash', kind: 'cash', owner: 'jason', value: 300, max: 20000, maxStacks: null, min: 0 },
+  ];
+  await openSave(page, { money: { items, note: null } });
+  await page.getByRole('tab', { name: 'Money' }).click();
+  await expect(page.getByText("Balances of 0 aren't stored in the save")).toBeVisible();
+  const stacks = page.getByRole('switch', { name: /extra stacks/i });
+  await expect(stacks).not.toBeChecked();
+  await page.getByRole('button', { name: 'To max: Family, Bank' }).click();
+  await expect(page.getByText('would lower it to 223,844')).toBeVisible();
+  await page.getByRole('spinbutton', { name: 'New value: Jason, Cash' }).fill('25000');
+  await expect(page.getByText('Enter a whole number from 0 to 20,000')).toBeVisible();
+  await page.getByRole('spinbutton', { name: 'New value: Jason, Cash' }).fill('5000');
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect((await lastSave(page)).plan).toEqual({
+    money: [{ id: '0:912:bank', to: 'max' }, { id: '0:970:cash', value: 5000 }],
+  });
+});
+
+test('money: a value replaced by a later edit no longer blocks saving', async ({ page }) => {
+  await openSave(page);
+  await page.getByRole('tab', { name: 'Money' }).click();
+  await page.getByRole('spinbutton', { name: 'New value: Jason, Cash' }).fill('99999');
+  await page.getByRole('button', { name: 'To max: Family, Bank' }).click();
+  await expect(page.getByRole('spinbutton', { name: 'New value: Jason, Cash' })).toHaveValue('150');
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect((await lastSave(page)).plan).toEqual({ money: [{ id: '0:912:bank', to: 'max' }] });
+});
+
+test('stats: an invalid value hidden by a new search no longer blocks saving', async ({ page }) => {
+  await openSave(page);
+  await page.getByRole('tab', { name: 'Stats' }).click();
+  await page.getByRole('switch', { name: /advanced/i }).check();
+  await page.getByRole('spinbutton', { name: 'Workouts done' }).fill('1.5');
+  await page.getByRole('searchbox', { name: 'Search stats' }).fill('weapon 1');
+  await expect(page.getByRole('spinbutton', { name: 'Workouts done' })).toHaveCount(0);
+  await page.getByRole('spinbutton', { name: 'Kills with weapon 1', exact: true }).fill('7');
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect((await lastSave(page)).plan).toEqual({ advanced: true, stats: [{ key: 'sp1:kills_0', value: 7 }] });
+});
+
+test('money: lowering the bank warns about its future limit', async ({ page }) => {
+  await openSave(page);
+  await page.getByRole('tab', { name: 'Money' }).click();
+  await page.getByRole('spinbutton', { name: 'New value: Family, Bank' }).fill('1100');
+  await expect(page.getByText('Lowering the bank also lowers')).toBeVisible();
+});
+
+test('money: the stacks switch raises the ceiling and is sent with the plan', async ({ page }) => {
+  await openSave(page);
+  await page.getByRole('tab', { name: 'Money' }).click();
+  await page.getByRole('switch', { name: /extra stacks/i }).check();
+  await page.getByRole('button', { name: 'To max: Family, Bank' }).click();
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect((await lastSave(page)).plan).toEqual({ money: [{ id: '0:912:bank', to: 'max' }], moneyStacks: true });
+});
+
+test('characters: profile preset, health and armour', async ({ page }) => {
+  await openSave(page);
+  await page.getByRole('tab', { name: 'Characters' }).click();
+  await page.getByRole('button', { name: 'Clean (Professional baseline): Lucía' }).click();
+  await expect(page.getByRole('spinbutton', { name: 'Criminal profile: Lucía' })).toHaveValue('0');
+  await page.getByRole('spinbutton', { name: 'Criminal profile: Jason' }).fill('-40');
+  await page.getByRole('spinbutton', { name: 'Health' }).fill('250');
+  await page.getByRole('checkbox', { name: 'Fill armour' }).check();
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect((await lastSave(page)).plan).toEqual({
+    character: { profiles: { lucia: 0, jason: -40 }, health: 250, fullArmour: true },
+  });
+});
+
+test('completion: tested parts preview now and after', async ({ page }) => {
+  await openSave(page);
+  await page.getByRole('tab', { name: 'Completion' }).click();
+  await page.getByRole('button', { name: 'Select tested parts' }).click();
+  await expect(page.getByTestId('completion-after')).toHaveText('58.5%');
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect((await lastSave(page)).plan).toEqual({ completion: { parts: ['discovery', 'gyms', 'activities', 'fencing'] } });
+});
+
+test('stats: search, and edits only with the advanced switch', async ({ page }) => {
+  await openSave(page);
+  await page.getByRole('tab', { name: 'Stats' }).click();
+  await page.getByRole('searchbox', { name: 'Search stats' }).fill('WORKOUT');
+  await expect(page.getByRole('row')).toHaveCount(3);
+  const field = page.getByRole('spinbutton', { name: 'Workouts done' });
+  await expect(field).toBeDisabled();
+  await page.getByRole('switch', { name: /advanced/i }).check();
+  await field.fill('30');
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect((await lastSave(page)).plan).toEqual({ advanced: true, stats: [{ key: 'sp0:workouts', value: 30 }] });
+});
+
+test('About shows the exact credit line in both languages', async ({ page }) => {
+  await openSave(page);
+  await page.getByRole('tab', { name: 'About' }).click();
+  const panel = page.getByRole('tabpanel');
+  await expect(panel).toContainText(CREDIT);
+  await expect(panel).toContainText('not the official one');
+  await expect(panel).toContainText('CoreyLyu76');
+  await expect(panel).toContainText('EizoVoid');
+  await page.getByLabel('Language').selectOption('es');
+  await expect(page.getByRole('tabpanel')).toContainText(CREDIT);
+  await expect(page.getByRole('contentinfo')).toContainText(CREDIT);
+});
+
+test('every control carries its risk label', async ({ page }) => {
+  await openSave(page);
+  await page.getByRole('tab', { name: 'Money' }).click();
+  await expect(page.getByTestId('risk-money')).toHaveText('Tested');
+  await expect(page.getByTestId('risk-moneyStacks')).toHaveText('Experimental');
+  await page.getByRole('tab', { name: 'Characters' }).click();
+  for (const id of ['maxAttributes', 'health', 'fullArmour', 'profiles']) {
+    await expect(page.getByTestId(`risk-${id}`)).toHaveText('Experimental');
+  }
+  await page.getByRole('tab', { name: 'Completion' }).click();
+  await expect(page.getByTestId('risk-part-gyms')).toHaveText('Tested');
+  await expect(page.getByTestId('risk-part-robberies')).toHaveText('Experimental');
+});
+
+test('the page makes no network requests', async ({ page }) => {
+  const remote = [];
+  page.on('request', request => { if (!request.url().startsWith('file:')) remote.push(request.url()); });
+  await openSave(page);
+  for (const name of ['Money', 'Cheats', 'Characters', 'Completion', 'Stats', 'About']) {
+    await page.getByRole('tab', { name }).click();
+  }
+  expect(remote).toEqual([]);
+});
+
+test('an invalid value on another tab does not block saving', async ({ page }) => {
+  await openSave(page);
+  await page.getByRole('tab', { name: 'Characters' }).click();
+  await page.getByRole('spinbutton', { name: 'Health' }).fill('999');
+  await page.getByRole('tab', { name: 'Cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  await expect(page.getByRole('status')).toContainText('Saved');
+  expect((await lastSave(page)).plan).toEqual({ cheats: 'all' });
+});
+
+test('a failing open dialog shows an error', async ({ page }) => {
+  await start(page, { chooseFileError: 'dialog broke' });
+  await page.getByRole('button', { name: 'Open save' }).click();
+  await expect(page.getByRole('alert')).toContainText('dialog broke');
+  await expect(page.getByRole('button', { name: 'Open save' })).toBeEnabled();
+});
+
+test('a failing open dialog while editing keeps the loaded save and its edits', async ({ page }) => {
+  await openSave(page);
+  await page.getByRole('tab', { name: 'Cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await expect(page.locator('.save-count')).toHaveText('1 change');
+  await page.evaluate(() => { window.__fakeBridgeOptions.chooseFileError = 'dialog broke'; });
+  await page.getByRole('button', { name: 'Open another' }).click();
+  await expect(page.getByRole('status')).toContainText('dialog broke');
+  await expect(page.getByRole('tab', { name: 'Cheats' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open save' })).toHaveCount(0);
+  await expect(page.locator('.save-count')).toHaveText('1 change');
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  await expect(page.getByRole('status')).toContainText('Saved');
+  expect((await lastSave(page)).plan).toEqual({ cheats: 'all' });
+});
+
+test('a failing drop shows an error', async ({ page }) => {
+  await start(page, { pathForFileError: 'drop broke' });
+  const transfer = await page.evaluateHandle(() => {
+    const data = new DataTransfer();
+    data.items.add(new File(['x'], 'story.jsav'));
+    return data;
+  });
+  await page.locator('.dropzone').dispatchEvent('drop', { dataTransfer: transfer });
+  await expect(page.getByRole('alert')).toContainText('drop broke');
+});
+
+test('a dropped file opens', async ({ page }) => {
+  await start(page);
+  const transfer = await page.evaluateHandle(() => {
+    const data = new DataTransfer();
+    data.items.add(new File(['x'], 'story.jsav'));
+    return data;
+  });
+  await page.locator('.dropzone').dispatchEvent('drop', { dataTransfer: transfer });
+  await expect(page.getByRole('tab', { name: 'Overview' })).toBeVisible();
+});
+
+test('a failing save dialog shows an error and saving can be retried', async ({ page }) => {
+  await openSave(page, { chooseOutputError: 'save dialog broke' });
+  await page.getByRole('tab', { name: 'Cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  await expect(page.getByRole('status')).toContainText('save dialog broke');
+  await expect(page.getByRole('button', { name: 'Save edited copy' })).toBeEnabled();
+  expect(await lastSave(page)).toBeNull();
+});
+
+test('a double click opens one save dialog', async ({ page }) => {
+  await openSave(page, { chooseOutputDelay: 300 });
+  await page.getByRole('tab', { name: 'Cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Save edited copy' }).dblclick();
+  await expect(page.getByRole('status')).toContainText('Saved');
+  expect(await page.evaluate(() => window.__fakeBridge.chooseOutputCalls)).toBe(1);
+});
+
+// ---------------------------------------------------------------- 1.0.0 release fixes
+
+const FRIENDLY = "This isn't a decrypted GTA VI story save";
+
+test('an engine failure while opening shows the friendly error with its details', async ({ page }) => {
+  await start(page, { openError: 'engine_process' });
+  await page.getByRole('button', { name: 'Open save' }).click();
+  await expect(page.getByRole('alert')).toContainText(FRIENDLY);
+  await expect(page.getByRole('alert')).toContainText('Details: The engine could not process the copy');
+  await expect(page.getByRole('tab')).toHaveCount(0);
+});
+
+test('an unexpected service failure while opening shows the friendly error with its details', async ({ page }) => {
+  await start(page, { openInternalError: 'Internal error: KeyError: sections' });
+  await page.getByRole('button', { name: 'Open save' }).click();
+  await expect(page.getByRole('alert')).toContainText(FRIENDLY);
+  await expect(page.getByRole('alert')).toContainText('Details: Internal error: KeyError: sections');
+  await expect(page.getByRole('tab')).toHaveCount(0);
+});
+
+test('a failing open dialog does not blame the file', async ({ page }) => {
+  await start(page, { chooseFileError: 'dialog broke' });
+  await page.getByRole('button', { name: 'Open save' }).click();
+  await expect(page.getByRole('alert')).toContainText('dialog broke');
+  await expect(page.getByRole('alert')).not.toContainText(FRIENDLY);
+});
+
+test('a failing stats call shows its error and a Retry button', async ({ page }) => {
+  await openSave(page, { statsErrorOnce: 'stats broke' });
+  await page.getByRole('tab', { name: 'Stats' }).click();
+  const panel = page.getByRole('tabpanel');
+  await expect(panel).toContainText('stats broke');
+  await expect(panel).not.toContainText('Not available for this save');
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await expect(page.getByRole('spinbutton', { name: 'Workouts done' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retry' })).toHaveCount(0);
+});
+
+test('stats replies for the previous file are ignored after opening another', async ({ page }) => {
+  await openSave(page, { statsDelayFirstOpen: 400, tagStatsWithOpen: true });
+  await page.getByRole('tab', { name: 'Stats' }).click();
+  await page.getByRole('button', { name: 'Open another' }).click();
+  await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
+  await page.waitForTimeout(600);
+  await page.getByRole('tab', { name: 'Stats' }).click();
+  await expect(page.getByRole('spinbutton', { name: 'Workouts done (file 2)' })).toBeVisible();
+  await expect(page.getByText('(file 1)')).toHaveCount(0);
+});
+
+test('a completion preview for the previous file is ignored after opening another', async ({ page }) => {
+  await openSave(page, { previewDelayFirstOpen: 400 });
+  await page.getByRole('tab', { name: 'Completion' }).click();
+  await page.getByRole('button', { name: 'Select tested parts' }).click();
+  await page.getByRole('button', { name: 'Open another' }).click();
+  await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
+  await page.waitForTimeout(600);
+  await page.getByRole('tab', { name: 'Completion' }).click();
+  await expect(page.getByTestId('completion-after')).toHaveText('—');
+});
+
+test('a failed completion preview for the previous file leaves no error behind', async ({ page }) => {
+  await openSave(page, { previewDelayFirstOpen: 400, previewErrorFirstOpen: true });
+  await page.getByRole('tab', { name: 'Completion' }).click();
+  await page.getByRole('button', { name: 'Select tested parts' }).click();
+  await page.getByRole('button', { name: 'Open another' }).click();
+  await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
+  await page.waitForTimeout(600);
+  await expect(page.getByRole('status')).toHaveText('');
+});
+
+test('the Money heading reads Experimental while extra stacks are on', async ({ page }) => {
+  await openSave(page);
+  await page.getByRole('tab', { name: 'Money' }).click();
+  await expect(page.getByTestId('risk-money')).toHaveText('Tested');
+  await page.getByRole('switch', { name: /extra stacks/i }).check();
+  await expect(page.getByTestId('risk-money')).toHaveText('Experimental');
+  await page.getByRole('switch', { name: /extra stacks/i }).uncheck();
+  await expect(page.getByTestId('risk-money')).toHaveText('Tested');
+});
+
+test('the footer says this is a modified version not endorsed by NotHGM, in both languages', async ({ page }) => {
+  await start(page);
+  const footer = page.getByRole('contentinfo');
+  await expect(footer).toContainText(CREDIT);
+  await expect(footer).toContainText('not the official one, and not endorsed by NotHGM');
+  await page.getByLabel('Language').selectOption('es');
+  await expect(footer).toContainText(CREDIT);
+  await expect(footer).toContainText('no la oficial, y NotHGM no la respalda');
+});
+
+test('keyboard focus stays on the control after the page redraws', async ({ page }) => {
+  await openSave(page);
+  await page.getByRole('tab', { name: 'Money' }).click();
+  for (const name of ['To max: Family, Bank', 'All to max']) {
+    const button = page.getByRole('button', { name });
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await expect(button).toBeFocused();
+  }
+  const stacks = page.getByRole('switch', { name: /extra stacks/i });
+  await stacks.focus();
+  await page.keyboard.press('Space');
+  await expect(stacks).toBeChecked();
+  await expect(stacks).toBeFocused();
+  await page.getByRole('tab', { name: 'Cheats' }).click();
+  const all = page.getByRole('button', { name: 'Unlock all cheats' });
+  await all.focus();
+  await page.keyboard.press('Enter');
+  await expect(all).toBeFocused();
+  await page.getByRole('tab', { name: 'Completion' }).click();
+  const tested = page.getByRole('button', { name: 'Select tested parts' });
+  await tested.focus();
+  await page.keyboard.press('Enter');
+  await expect(tested).toBeFocused();
+});
+
+test('the save message follows a language switch', async ({ page }) => {
+  await openSave(page);
+  await page.getByRole('tab', { name: 'Cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  await expect(page.getByRole('status')).toContainText('Saved to');
+  await page.getByLabel('Language').selectOption('es');
+  await expect(page.getByRole('status')).toContainText('Guardado en');
+  await expect(page.getByRole('status')).not.toContainText('Saved to');
+});
+
+test('"Use cheats before finishing the story" waits until a cheat is picked', async ({ page }) => {
+  await openSave(page);
+  await page.getByRole('tab', { name: 'Cheats' }).click();
+  const before = page.getByRole('switch', { name: 'Use cheats before finishing the story' });
+  await expect(before).toBeDisabled();
+  await expect(page.getByText('Pick at least one cheat first')).toBeVisible();
+  await page.getByRole('checkbox', { name: /^Cheat 10\b/ }).check();
+  await expect(before).toBeEnabled();
+  await before.check();
+  await page.getByRole('checkbox', { name: /^Cheat 10\b/ }).uncheck();
+  await expect(before).toBeDisabled();
+  await expect(before).not.toBeChecked();
+  await expect(page.locator('.save-count')).toHaveText('No changes yet');
+  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await before.check();
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect((await lastSave(page)).plan).toEqual({ cheats: 'all', allowBeforeEnding: true });
+});
+
+test('every UI string is used by the page', async () => {
+  const { readFileSync } = await import('node:fs');
+  const app = readFileSync(path.join(ROOT, 'ui', 'app.js'), 'utf8');
+  const html = readFileSync(path.join(ROOT, 'ui', 'index.html'), 'utf8');
+  const dynamic = [...app.matchAll(/`([a-z]+\.)\$\{/g)].map(match => match[1]);
+  const unused = Object.keys(JSON.parse(readFileSync(path.join(ROOT, 'ui', 'i18n', 'en.json'), 'utf8')))
+    .filter(key => !app.includes(`'${key}'`) && !html.includes(`"${key}"`) && !dynamic.some(p => key.startsWith(p)));
+  expect(unused).toEqual([]);
+});
+
+test('an existing file picked in the save dialog is refused before anything is saved', async ({ page }) => {
+  await openSave(page, { chooseOutputExists: true });
+  await page.getByRole('tab', { name: 'Cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  await expect(page.getByRole('status')).toContainText('That file already exists. Choose a new name');
+  expect(await page.evaluate(() => window.__fakeBridge.saveAttempts)).toBe(0);
+  await expect(page.getByRole('button', { name: 'Save edited copy' })).toBeEnabled();
+});
+
+// --- final review round 1 ---------------------------------------------------------------------------------------
+
+async function saveCheats(page) {
+  await page.getByRole('tab', { name: 'Cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+}
+
+test('an output folder the service cannot write to is a clear refusal, in both languages', async ({ page }) => {
+  await openSave(page, { saveError: 'output_folder' });
+  await saveCheats(page);
+  const status = page.getByRole('status');
+  await expect(status).toContainText("Save Lab can't create the file in that folder");
+  await expect(status).not.toContainText('Something went wrong');
+  await page.getByLabel('Language').selectOption('es');
+  await expect(status).toContainText('Save Lab no puede crear el archivo en esa carpeta');
+});
+
+test('a LabError the page has no copy for shows the service message, not "Something went wrong"', async ({ page }) => {
+  await openSave(page, { saveError: 'money_verification' });
+  await saveCheats(page);
+  await expect(page.getByRole('status')).toHaveText('The balance 0:912:bank does not match the requested value.');
+});
+
+test('a bridge failure that is not a LabError still reads "Something went wrong"', async ({ page }) => {
+  await openSave(page, { chooseOutputError: 'dialog broke' });
+  await saveCheats(page);
+  await expect(page.getByRole('status')).toContainText('Something went wrong: dialog broke');
+});
+
+test('an unreadable file says so instead of blaming its format', async ({ page }) => {
+  await start(page, { openError: 'input_unreadable' });
+  await page.getByRole('button', { name: 'Open save' }).click();
+  await expect(page.getByRole('alert')).toContainText("Save Lab couldn't read that file");
+  await expect(page.getByRole('alert')).not.toContainText(FRIENDLY);
+});
+
+for (const key of ['service_unavailable', 'service_exited']) {
+  test(`a ${key} editor service asks for a restart and does not blame the file`, async ({ page }) => {
+    await start(page, { openShellError: key });
+    await page.getByRole('button', { name: 'Open save' }).click();
+    const alert = page.getByRole('alert');
+    await expect(alert).toContainText('Restart GTA VI Save Lab');
+    await expect(alert).toContainText('reinstall it');
+    await expect(alert).not.toContainText(FRIENDLY);
+    await expect(alert).not.toContainText('Traceback');
+    await page.getByLabel('Language').selectOption('es');
+    await expect(page.getByRole('alert')).toContainText('Reinicia GTA VI Save Lab');
+  });
+}
+
+test('a drive without hard links names the file system as the cause', async ({ page }) => {
+  await openSave(page, { saveError: 'output_filesystem' });
+  await saveCheats(page);
+  await expect(page.getByRole('status')).toContainText('exFAT or FAT32');
+  await expect(page.getByRole('status')).not.toContainText("can't write in that folder");
+});
+
+test('the raw stats hint says raw edits are not confirmed', async ({ page }) => {
+  await openSave(page);
+  await page.getByRole('tab', { name: 'Stats' }).click();
+  await expect(page.getByRole('tabpanel')).toContainText("Raw edits aren't confirmed in game and can break a save");
+});
+
+// What the engine's readers return when a section's layout isn't recognised (growth.read, levels.read, player.read).
+const PROBLEM_SECTIONS = {
+  capacities: { max: 100, problem: 'layout_changed', characters: [] },
+  levels: { max: { muscle: 4, cardio: 3, focus: 3 }, problem: 'levels_layout', risk: 'experimental', characters: [
+    { key: 'lucia', name: 'Lucia', levels: {} }, { key: 'jason', name: 'Jason', levels: {} }] },
+  players: { lucia: { profile: null, skills: null }, jason: { profile: null, skills: null } },
+};
+
+test('characters: unreadable attributes and profiles offer no edits, and the rest still saves', async ({ page }) => {
+  await openSave(page, { sections: PROBLEM_SECTIONS });
+  await page.getByRole('tab', { name: 'Characters' }).click();
+  await expect(page.getByTestId('risk-maxAttributes')).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Max out attributes for both' })).toHaveCount(0);
+  await expect(page.getByRole('spinbutton', { name: /Criminal profile/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Clean \(Professional baseline\)/ })).toHaveCount(0);
+  await expect(page.getByRole('tabpanel').getByText('Not available for this save')).toHaveCount(6);
+  await page.getByRole('checkbox', { name: 'Fill armour' }).check();
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect((await lastSave(page)).plan).toEqual({ character: { fullArmour: true } });
+});
+
+test('characters: max out attributes needs capacities, levels and skills of both players', async ({ page }) => {
+  for (const sections of [
+    { capacities: { available: false, reason: 'section_unavailable' } },
+    { levels: { ...PROBLEM_SECTIONS.levels, problem: null, characters: [
+      { key: 'lucia', name: 'Lucia', levels: { muscle: { value: 1, stat: 1, max: 4 } } },
+      { key: 'jason', name: 'Jason', levels: {} }] } },
+    { players: { lucia: { profile: -25, skills: [20, 20, 20, 20, 20, 20, 20, 20] }, jason: { profile: -12.5, skills: null } } },
+    // growth._inspect leaves out a capacity it can't read (problem stays null), and growth.apply then refuses the plan.
+    { capacities: { max: 100, problem: null, characters: ['lucia', 'jason'].map(key => ({ key, name: key,
+      capacities: Object.fromEntries(['healthmax', 'staminamax', 'meleestaminamax']
+        .map(k => [k, { value: 40, label: k, max: 100, consistent: true }])) })) } },
+    { levels: { ...PROBLEM_SECTIONS.levels, problem: null, characters: ['lucia', 'jason'].map(key => ({ key, name: key,
+      levels: { muscle: { value: 1, stat: 1, max: 4 }, cardio: { value: 1, stat: 1, max: 3 } } })) } },
+  ]) {
+    await openSave(page, { sections });
+    await page.getByRole('tab', { name: 'Characters' }).click();
+    await expect(page.getByRole('checkbox', { name: 'Max out attributes for both' }), JSON.stringify(sections)).toHaveCount(0);
+  }
+  await openSave(page);
+  await page.getByRole('tab', { name: 'Characters' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Max out attributes for both' })).toBeEnabled();
+});
+
+test('characters: one unreadable profile leaves the other player editable', async ({ page }) => {
+  await openSave(page, { sections: { players: {
+    lucia: { profile: null, skills: [20, 20, 20, 20, 20, 20, 20, 20] },
+    jason: { profile: -12.5, skills: [40, 40, 40, 40, 40, 40, 40, 40] } } } });
+  await page.getByRole('tab', { name: 'Characters' }).click();
+  await expect(page.getByRole('spinbutton', { name: 'Criminal profile: Lucía' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Clean (Professional baseline): Lucía' })).toHaveCount(0);
+  await expect(page.getByTestId('profile-unavailable-lucia')).toHaveText('Not available for this save');
+  await page.getByRole('button', { name: 'Clean (Professional baseline): Jason' }).click();
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect((await lastSave(page)).plan).toEqual({ character: { profiles: { jason: 0 } } });
+});
+
+test('stats: a double click on Show more loads the next page once', async ({ page }) => {
+  await openSave(page, { statsDelay: 400 });
+  await page.getByRole('tab', { name: 'Stats' }).click();
+  await page.getByRole('button', { name: 'Show more' }).dblclick();
+  await expect(page.getByText('Showing 144 of 144')).toBeVisible();
+  await page.waitForTimeout(600);
+  await expect(page.getByText('Showing 144 of 144')).toBeVisible();
+  await expect(page.getByRole('row')).toHaveCount(145);
+  expect(await page.evaluate(() => window.__fakeBridge.calls.filter(c => c.method === 'stats').length)).toBe(2);
+});
+
+test('stats: the focus stays on Show more after the next page loads', async ({ page }) => {
+  await openSave(page, { statsDelay: 200, statsRows: 240 });
+  await page.getByRole('tab', { name: 'Stats' }).click();
+  await page.getByRole('button', { name: 'Show more' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Showing 200 of 244')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Show more' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Showing 244 of 244')).toBeVisible();
+  await expect(page.getByText('Showing 244 of 244')).toBeFocused();
+});
+
+test('Open another waits for a save in progress, so its result stays on screen', async ({ page }) => {
+  for (const [options, result] of [[{ saveDelay: 800 }, 'Saved to'],
+    [{ saveDelay: 800, saveError: 'money_verification' }, 'does not match the requested value']]) {
+    await openSave(page, options);
+    await saveCheats(page);
+    const another = page.getByRole('button', { name: 'Open another' });
+    await expect(page.getByRole('button', { name: 'Saving…' })).toBeVisible();
+    await expect(another).toBeDisabled();
+    await another.click({ force: true });
+    await expect(page.getByRole('status')).toContainText(result);
+    await expect(another).toBeEnabled();
+    expect(await page.evaluate(() => window.__fakeBridge.opens)).toBe(1);
+  }
+});
+
+test('the Cheats tab warns that using a cheat turns off saving and trophies', async ({ page }) => {
+  await openSave(page);
+  await page.getByRole('tab', { name: 'Cheats' }).click();
+  await expect(page.getByText('turns off saving and trophies for that session')).toBeVisible();
+  await page.getByRole('combobox').first().selectOption('es');
+  await expect(page.getByText('desactiva el guardado y los trofeos')).toBeVisible();
+});

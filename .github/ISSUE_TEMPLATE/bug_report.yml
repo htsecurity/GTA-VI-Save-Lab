@@ -1,0 +1,66 @@
+name: Bug report
+description: Something in GTA VI Save Lab doesn't work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. **Never attach a save file**: saves can contain account data. Describe the problem instead.
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Part of the name of the file you downloaded, for example GTA-VI-Save-Lab-1.0.0-mac-arm64.dmg.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Operating system and chip
+      placeholder: "macOS 15.5 on Apple Silicon (M2) / Windows 11 x64 / Ubuntu 24.04 x64"
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen?
+      options:
+        - Installing or first open
+        - Opening a save
+        - Overview
+        - Money
+        - Cheats
+        - Characters
+        - Completion
+        - Stats
+        - About
+        - Saving the edited copy
+        - In game, after loading the edited save
+        - Command line (save_lab.py)
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the save
+        2. Go to the Money tab
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what you expected
+      description: Include any error message shown. Remove paths, hashes or names you'd rather keep private.
+    validations:
+      required: true
+  - type: checkboxes
+    id: no-save
+    attributes:
+      label: Privacy
+      options:
+        - label: I did not attach a save file.
+          required: true

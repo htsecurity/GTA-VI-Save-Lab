@@ -1,108 +1,23 @@
-import contextlib
 import hashlib
-import io
 import json
-import struct
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from types import SimpleNamespace
-from unittest.mock import patch
 
-import save_lab
+TESTS = Path(__file__).resolve().parent
+for directory in (TESTS.parent, TESTS):
+    if str(directory) not in sys.path:
+        sys.path.insert(0, str(directory))
 
-
-IDS = '$0xc17a88eb'
-STATES = '$0xd681b464'
-CODE = '$0x7a47cb05'
-PLAYER, STATS, CHALLENGES, UNLOCKS = 0x22A87829, 0x0635CBD9, 0x3000010D, 0x6DF5D2CF
-CHEAT_IDS = list(range(61))
-MARKER, OTHER = 99, 100
-CAP_MAX = {'healthmax': 100, 'staminamax': 100, 'meleestaminamax': 100, 'specialabilitymax': 100}
-LEVEL_MAX = {'muscle': 4, 'cardio': 3, 'focus': 3}
-CLI = Path(save_lab.__file__)
-
-
-def pack_save(sections):
-    result = bytearray(b'JSAV' + struct.pack('<III', 3, len(sections), 0))
-    result += b'\0' * (20 * len(sections))
-    for index, (key, payload) in enumerate(sections.items()):
-        section = json.dumps({CODE: {f'$0x{key:08x}': payload}}, separators=(',', ':')).encode()
-        struct.pack_into('<IIIII', result, 16 + index * 20, key, 1, 0, len(result), len(section))
-        result += section
-    return bytes(result) + b'\0' * 4
-
-
-def unpack_save(data):
-    sections = {}
-    for index in range(struct.unpack_from('<I', data, 8)[0]):
-        key, _, _, start, size = struct.unpack_from('<IIIII', data, 16 + index * 20)
-        sections[key] = json.loads(data[start:start + size])[CODE][f'$0x{key:08x}']
-    return sections
-
-
-def fixture():
-    return pack_save({
-        PLAYER: {who: {'profile': -25.0, 'skills': [20] * 8, 'meter': 50} for who in ('lucia', 'jason')},
-        STATS: {},
-        CHALLENGES: {'done': [False] * 61},
-        0x038B7DFC: {IDS: {'$content': 'int_array'}, STATES: {'$content': 'char_array'}},
-        UNLOCKS: {
-            IDS: {'$content': 'int_array', '$data': CHEAT_IDS + [MARKER, OTHER]},
-            STATES: {'$content': 'char_array', '$data': [0] * 62 + [11]},
-        },
-    })
-
-
-def cheats_read(data):
-    sections = unpack_save(data)
-    values = sections[UNLOCKS][STATES]['$data']
-    done = sections[CHALLENGES]['done']
-    cheats = [
-        {'id': f'{i:08x}', 'unlocked': bool(values[i] & 2), 'trackerDone': done[i]}
-        for i in CHEAT_IDS
-    ]
-    return {'problem': None, 'cheats': cheats, 'unlocked': sum(c['unlocked'] for c in cheats),
-            'storyFlag': {'id': f'{MARKER:08x}', 'state': values[61], 'set': bool(values[61] & 2)}}
-
-
-def cheats_apply(data, choice):
-    sections = unpack_save(data)
-    selected = CHEAT_IDS if choice['cheats'] == 'all' else [int(key, 16) for key in choice['cheats']]
-    for i in selected:
-        sections[UNLOCKS][STATES]['$data'][i] |= 2
-        sections[CHALLENGES]['done'][i] = True
-    if choice['story_flag']:
-        sections[UNLOCKS][STATES]['$data'][61] |= 2
-    return pack_save(sections), []
-
-
-def attributes_apply(data, edits):
-    sections = unpack_save(data)
-    world = edits['world']
-    for who, saved in sections[PLAYER].items():
-        change = world.get(who, {})
-        if 'profile' in change:
-            saved['profile'] = change['profile']
-        if change.get('meter') == 'full':
-            saved['meter'] = 100
-        if 'skills' in change:
-            saved['skills'] = [max(slot, change['skills']) for slot in saved['skills']]
-    sections[STATS].update({key: world[key] for key in ('growth', 'levels', 'health') if key in world})
-    return pack_save(sections), []
-
-
-def attributes_read(data):
-    return {'characters': [dict(values, key=who) for who, values in unpack_save(data)[PLAYER].items()]}
-
-
-def stats_read(data, key, columns, convert):
-    stored = unpack_save(data)[STATS].get(key, {})
-    return {'problem': None, 'characters': [{
-        'key': who, columns: {attr: convert(value) for attr, value in stored.get(who, {}).items()},
-    } for who in ('lucia', 'jason')]}
+from fake_engine import (  # noqa: E402
+    CAP_MAX, CLI, LEVEL_MAX, PLAYER, STATES, STATS, UNLOCKS, FakeEngineTest, attributes_apply, cheats_read, fixture,
+    pack_save, unpack_save,
+)
+from savelab import core  # noqa: E402
+from savelab.i18n import translate  # noqa: E402
 
 
 class CLILanguageTest(unittest.TestCase):
@@ -112,9 +27,19 @@ class CLILanguageTest(unittest.TestCase):
             capture_output=True, text=True, encoding='utf-8',
         )
 
+    def test_default_language_is_english(self):
+        result = self.invoke('--help')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('usage:', result.stdout)
+        self.assertIn('Inspect and edit a local copy of a GTA VI story save.', result.stdout)
+        self.assertIn('interface language (English by default)', result.stdout)
+        failed = self.invoke('edit', 'missing.jsav')
+        self.assertEqual(failed.returncode, 2)
+        self.assertIn('the following arguments are required', failed.stderr)
+
     def test_help_uses_selected_language_on_main_and_subcommand(self):
         for args, heading, text in (
-            (('--help',), 'uso:', 'Examina y edita'),
+            (('--lang', 'es', '--help'), 'uso:', 'Examina y edita'),
             (('--lang=en', '--help'), 'usage:', 'Inspect and edit'),
             (('edit', '--lang', 'en', '--help'), 'usage:', 'unlock a cheat by name or ID'),
             (('inspect', '--lang', 'es', '--help'), 'uso:', 'muestra nombres, identificadores y condiciones'),
@@ -130,52 +55,50 @@ class CLILanguageTest(unittest.TestCase):
             checkout = Path(work)
             source = checkout / 'story.jsav'
             source.write_bytes(fixture())
-            for language, text in (('en', 'Use the official v1.36.2 source'), ('es', 'Usa el código oficial v1.36.2')):
+            for language, text in (
+                ('en', 'Save Garage v1.36.2 engine. Reinstall Save Lab, or check the engine folder you chose.'),
+                ('es', 'motor Save Garage v1.36.2. Reinstala Save Lab o revisa la carpeta del motor que elegiste.'),
+            ):
                 with self.subTest(language=language):
                     result = self.invoke('--engine', checkout, 'inspect', source, '--lang', language)
                     self.assertEqual(result.returncode, 1, result.stderr)
                     self.assertIn(text, result.stderr)
 
+    def test_engine_hash_mismatch_covers_a_damaged_install_and_a_wrong_engine_folder(self):
+        from savelab.i18n import translate
+        for language, text in (('en', 'Reinstall Save Lab, or check the engine folder you chose.'),
+                               ('es', 'Reinstala Save Lab o revisa la carpeta del motor que elegiste.')):
+            with self.subTest(language=language):
+                self.assertTrue(translate(language, 'engine_hash_mismatch', module='money', version='1.36.2')
+                                .endswith(text))
+
+    def test_messages_describe_the_bundled_engine(self):
+        from savelab.i18n import MESSAGES
+        for message_id, texts in MESSAGES.items():
+            for text in texts:
+                with self.subTest(message_id=message_id, text=text):
+                    for stale in ('official', 'oficial', 'download', 'descarga', '--engine'):
+                        self.assertNotIn(stale, text.lower())
+        for language, text in (('en', 'the bundled one is used by default'), ('es', 'se usa el incluido')):
+            with self.subTest(language=language):
+                result = self.invoke('--lang', language, '--help')
+                self.assertIn(text, ' '.join(result.stdout.split()))
+
     def test_required_argument_errors_use_selected_language(self):
         for language, text in (('en', 'arguments are required'), ('es', 'argumentos son obligatorios')):
             with self.subTest(language=language):
-                result = self.invoke('--lang', language, 'inspect', 'missing.jsav')
+                result = self.invoke('--lang', language, 'edit', 'missing.jsav')
                 self.assertEqual(result.returncode, 2)
                 self.assertIn(text, result.stderr)
 
 
-class SaveLabTest(unittest.TestCase):
-    def setUp(self):
-        self.work = tempfile.TemporaryDirectory()
-        self.addCleanup(self.work.cleanup)
-        self.path = Path(self.work.name)
-        self.source = self.path / 'story.jsav'
-        self.source.write_bytes(fixture())
-        self.output = self.path / 'modified.jsav'
-        self.engine = SimpleNamespace(
-            challenges=SimpleNamespace(SEC=CHALLENGES, K_UNLOCK_IDS=IDS, K_UNLOCK_STATES=STATES,
-                                       UNLOCKED=2, read_cheats=cheats_read, apply_cheats=cheats_apply),
-            featurelib=SimpleNamespace(STATS=STATS, CODE=CODE),
-            growth=SimpleNamespace(MAX=100, SEC=PLAYER, CAPACITY=CAP_MAX, read=lambda data: stats_read(
-                data, 'growth', 'capacities', lambda value: {'value': value, 'consistent': True})),
-            levels=SimpleNamespace(LEVEL_MAX=LEVEL_MAX, read=lambda data: stats_read(
-                data, 'levels', 'levels', lambda value: {'value': value, 'stat': value})),
-            player=SimpleNamespace(METER_FULL=100, SKILL_MAX=99, PROFILE_MIN=-100.0, PROFILE_MAX=0.25,
-                                   profile_token=lambda v: f'{v:.6f}'.encode(), read=attributes_read),
-            savedit=SimpleNamespace(apply=attributes_apply),
-            world=SimpleNamespace(HEALTH_MAX=250, read=lambda data: {
-                'health': unpack_save(data)[STATS].get('health', 45)
-            }),
-        )
-        loader = patch('save_lab.load_engine', return_value=contextlib.nullcontext(self.engine))
-        loader.start()
-        self.addCleanup(loader.stop)
-
-    def run_cli(self, *args):
-        stdout, stderr = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
-            status = save_lab.main(['--engine', str(self.path), *map(str, args)])
-        return status, stdout.getvalue(), stderr.getvalue()
+class SaveLabTest(FakeEngineTest):
+    def test_core_apply_matches_cli_for_unlock_all_and_attributes(self):
+        plan = {'cheats': 'all', 'character': {'maxAttributes': True}}
+        via_core = core.apply(core.open_story(self.source, self.engine), plan, self.engine)[0]
+        status, _, err = self.run_cli('edit', self.source, '--output', self.output, '--unlock-cheats', '--max-attributes')
+        self.assertEqual(status, 0, err)
+        self.assertEqual(via_core, self.output.read_bytes())
 
     def test_inspect_reports_sha256_and_scores_without_writing_files(self):
         status, stdout, err = self.run_cli('inspect', self.source)
@@ -188,9 +111,9 @@ class SaveLabTest(unittest.TestCase):
 
     def test_language_keeps_json_reports_identical(self):
         default = self.run_cli('inspect', self.source, '--list-cheats')
-        english = self.run_cli('--lang', 'en', 'inspect', self.source, '--list-cheats')
-        self.assertEqual(english, default)
-        self.assertEqual(english[0], 0)
+        spanish = self.run_cli('--lang', 'es', 'inspect', self.source, '--list-cheats')
+        self.assertEqual(spanish, default)
+        self.assertEqual(spanish[0], 0)
 
     def test_language_option_preserves_existing_list_cheats_abbreviation(self):
         status, stdout, err = self.run_cli('inspect', self.source, '--l')
@@ -250,6 +173,9 @@ class SaveLabTest(unittest.TestCase):
         self.engine.savedit.apply = incorrect_edit
         status, _, err = self.run_cli('edit', self.source, '--output', self.output, '--lucia-profile=0')
         self.assertEqual(status, 1, err)
+        self.assertIn('unlock data', err)
+        status, _, err = self.run_cli('--lang', 'es', 'edit', self.source, '--output', self.output, '--lucia-profile=0')
+        self.assertEqual(status, 1, err)
         self.assertIn('desbloqueo', err)
         self.assertFalse(self.output.exists())
 
@@ -270,3 +196,58 @@ class SaveLabTest(unittest.TestCase):
                 status, _, err = self.run_cli('edit', source, '--output', self.output, f'--lucia-profile={score}')
                 self.assertEqual(status, 1, err)
                 self.assertFalse(self.output.exists())
+
+
+def one_section_jsav(payload):
+    """A JSAV header and a one-entry section table around payload, which need not be valid JSON."""
+    entry = (1).to_bytes(4, 'little') + bytes(8) + (36).to_bytes(4, 'little') + len(payload).to_bytes(4, 'little')
+    return b'JSAV' + bytes(4) + (1).to_bytes(4, 'little') + bytes(4) + entry + payload
+
+
+PERMISSIONS_APPLY = os.name != 'nt' and hasattr(os, 'geteuid') and os.geteuid() != 0
+
+
+class CLIFileErrorTest(FakeEngineTest):
+    """File problems the CLI meets are told with the service's own localized messages, and nothing is written."""
+
+    def assert_refused(self, message_id, *args, folder=None):
+        folder = self.path if folder is None else folder
+        before = sorted(folder.iterdir())
+        for language in ('en', 'es'):
+            with self.subTest(language=language, message_id=message_id):
+                status, stdout, err = self.run_cli('--lang', language, *args)
+                self.assertEqual((status, stdout), (1, ''), err)
+                self.assertEqual(err, f'Error: {translate(language, message_id)}\n')
+                self.assertNotIn('.save-lab-', err)
+                self.assertEqual(sorted(folder.iterdir()), before)
+
+    def locked(self, path, mode):
+        path.chmod(mode)
+        self.addCleanup(path.chmod, 0o700)
+
+    def test_missing_output_folder(self):
+        self.assert_refused('output_folder', 'edit', self.source, '--output', self.path / 'no folder' / 'out.jsav',
+                            '--unlock-cheats')
+
+    @unittest.skipUnless(PERMISSIONS_APPLY, 'needs POSIX permissions and a user that is not root')
+    def test_read_only_output_folder(self):
+        folder = self.path / 'solo lectura ñ'
+        folder.mkdir()
+        self.locked(folder, 0o500)
+        self.assert_refused('output_folder', 'edit', self.source, '--output', folder / 'out.jsav', '--unlock-cheats',
+                            folder=folder)
+
+    @unittest.skipUnless(PERMISSIONS_APPLY, 'needs POSIX permissions and a user that is not root')
+    def test_unreadable_input(self):
+        secret = self.path / 'secret.jsav'
+        secret.write_bytes(fixture())
+        self.locked(secret, 0o000)
+        self.assert_refused('input_unreadable', 'inspect', secret)
+        self.assert_refused('input_unreadable', 'edit', secret, '--output', self.output, '--unlock-cheats')
+
+    def test_files_that_are_not_story_saves(self):
+        for name, payload in (('bad json', b'{"a"'), ('bad utf-8', b'\xff\xfe'), ('deep', b'[' * 200_000)):
+            source = self.path / f'{name}.jsav'
+            source.write_bytes(one_section_jsav(payload))
+            self.assert_refused('jsav_required', 'inspect', source)
+            self.assert_refused('jsav_required', 'edit', source, '--output', self.output, '--unlock-cheats')

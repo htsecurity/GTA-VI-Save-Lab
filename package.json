@@ -1,0 +1,154 @@
+{
+  "name": "gta-vi-save-lab",
+  "productName": "GTA VI Save Lab",
+  "version": "1.0.0",
+  "description": "Editor for decrypted GTA VI story saves, based on Save Garage by NotHGM",
+  "license": "GPL-3.0-only",
+  "private": true,
+  "author": "htsecurity",
+  "homepage": "https://github.com/htsecurity/GTA-VI-Save-Lab",
+  "main": "desktop/main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/desktop.test.mjs",
+    "dist:mac": "node scripts/fetch-python.mjs mac-arm64 mac-x64 && electron-builder --mac --publish never",
+    "dist:win": "node scripts/fetch-python.mjs win-x64 && electron-builder --win --publish never",
+    "dist:linux": "node scripts/fetch-python.mjs linux-x64 && electron-builder --linux --publish never",
+    "test:ui": "playwright test",
+    "test:e2e": "playwright test -c playwright.e2e.config.mjs",
+    "icons": "electron scripts/make-icons.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0",
+    "playwright": "1.65.0"
+  },
+  "build": {
+    "appId": "dev.htsecurity.gta6savelab",
+    "productName": "GTA VI Save Lab",
+    "copyright": "GPL-3.0. Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)",
+    "artifactName": "GTA-VI-Save-Lab-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build-resources"
+    },
+    "files": [
+      "desktop/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/python/${os}-${arch}",
+        "to": "python",
+        "filter": [
+          "**/*",
+          "!lib/python3.*/test/**",
+          "!Lib/test/**",
+          "!**/__pycache__/**"
+        ]
+      },
+      {
+        "from": "savelab",
+        "to": "savelab",
+        "filter": [
+          "**/*",
+          "!**/__pycache__/**",
+          "!**/*.py[cod]"
+        ]
+      },
+      {
+        "from": "vendor/save-garage",
+        "to": "vendor/save-garage",
+        "filter": [
+          "**/*",
+          "!**/__pycache__/**",
+          "!**/*.py[cod]"
+        ]
+      },
+      {
+        "from": "engine_loader.py",
+        "to": "engine_loader.py"
+      },
+      {
+        "from": "engine-sha256.json",
+        "to": "engine-sha256.json"
+      },
+      {
+        "from": "lab_messages.py",
+        "to": "lab_messages.py"
+      },
+      {
+        "from": "ui",
+        "to": "ui"
+      },
+      {
+        "from": "LICENSE",
+        "to": "LICENSE"
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.utilities",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "notarize": false,
+      "icon": "build-resources/icon.icns",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ]
+    },
+    "win": {
+      "icon": "build-resources/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "license": "LICENSE",
+      "artifactName": "GTA-VI-Save-Lab-${version}-win-${arch}-setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "GTA-VI-Save-Lab-${version}-win-${arch}-portable.${ext}"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Utility",
+      "executableName": "gta-vi-save-lab",
+      "synopsis": "Editor for decrypted GTA VI story saves",
+      "icon": "build-resources/icon.png"
+    }
+  }
+}

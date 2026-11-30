@@ -1,4 +1,4 @@
-"""Load only verified source modules from a local Save Garage checkout."""
+"""Load only verified source modules from a Save Garage engine folder (by default the vendored copy)."""
 
 import contextlib
 import hashlib
@@ -6,6 +6,7 @@ import importlib
 import importlib.abc
 import importlib.util
 import json
+import os
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -14,8 +15,22 @@ from lab_messages import LabError
 
 
 ENGINE_VERSION = '1.36.2'
-MAIN_MODULES = ('challenges', 'featurelib', 'growth', 'levels', 'player', 'savedit', 'world')
+COMPLETION_MODULES = (
+    'activities', 'activities2', 'collectibles2', 'compendium', 'discovery', 'fencing', 'gyms', 'hoops', 'robberies',
+    'vehicles_compendium',
+)
+MAIN_MODULES = (
+    'challenges', 'checklist', 'featurelib', 'growth', 'levels', 'money', 'player', 'savedit', 'statnames', 'world',
+    *COMPLETION_MODULES,
+)
 LOCK = Path(__file__).with_name('engine-sha256.json')
+VENDORED_ENGINE = Path(__file__).resolve().parent / 'vendor' / 'save-garage'
+ENGINE_ENV = 'SAVE_LAB_ENGINE'
+
+
+def default_engine_dir():
+    override = os.environ.get(ENGINE_ENV)
+    return Path(override) if override else VENDORED_ENGINE
 
 
 class VerifiedModules(importlib.abc.MetaPathFinder, importlib.abc.Loader):
