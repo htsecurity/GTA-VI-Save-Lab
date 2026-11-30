@@ -12,6 +12,9 @@ GTA VI Save Lab es una aplicación de escritorio gratuita que edita en tu ordena
 > [!NOTE]
 > **En qué punto está.** Save Lab 1.0.0 se ha probado de principio a fin con la copia de una partida real en un Mac: abrir, editar, guardar la copia y volver a leerla. Nadie ha cargado todavía una copia de Save Lab en una PS5, así que guarda una copia de seguridad de tu partida.
 
+> [!TIP]
+> **Apoya el proyecto ⭐** Si GTA VI Save Lab recibe suficiente apoyo (estrellas, compartidos, comentarios), grabaré yo mismo todo el proceso de verdad en mi PS5, paso a paso: descargar la partida, editarla y volver a cargarla para que funcione. Dale una estrella al repositorio y compártelo si quieres ese vídeo.
+
 ## Cómo funciona
 
 ![Cómo funciona: descarga la partida con GarlicTransfer, edítala con Save Lab y devuélvela con GarlicTransfer](docs/images/how-it-works-es.png)
