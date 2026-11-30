@@ -124,7 +124,7 @@ jobs:
         run: >-
           git archive --format=zip --prefix=GTA-VI-Save-Lab/ --output=installers/GTA-VI-Save-Lab-cli-portable.zip HEAD
           savelab vendor/save-garage engine_loader.py engine-sha256.json lab_messages.py save_lab.py examples
-          README.md README.es.md CHANGELOG.md CONTRIBUTING.md RUN.md docs/screenshots LICENSE
+          README.md README.es.md CHANGELOG.md CONTRIBUTING.md RUN.md docs/screenshots docs/images LICENSE
       - name: Publish the GitHub release (safe to re-run)
         env:
           GH_TOKEN: ${{ github.token }}
