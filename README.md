@@ -16,9 +16,9 @@ GTA VI Save Lab is a free desktop app that edits **decrypted** GTA VI story-mode
 
 ![How it works: download the save with GarlicTransfer, edit it with Save Lab, put it back with GarlicTransfer](docs/images/how-it-works-en.png)
 
-1. **Download** your save from the PS5 to your computer with [GarlicTransfer](https://github.com/earthonion/GarlicTransfer).
-2. **Edit** it on your computer with Save Lab, which writes a new, edited copy.
-3. **Put it back** on the PS5 with GarlicTransfer, then load the slot in the game.
+1. **Download** your save from the PS5 to your computer with [GarlicTransfer](https://github.com/earthonion/GarlicTransfer). See [Get a decrypted save](#get-a-decrypted-save).
+2. **Edit** it on your computer with Save Lab, which writes a new, edited copy. See [Edit your save](#edit-your-save).
+3. **Put it back** on the PS5 with GarlicTransfer, then load the slot in the game. See [Load the edited save on your PS5](#load-the-edited-save-on-your-ps5--step-by-step).
 
 GarlicTransfer moves the save; Save Lab only edits the file. Save Lab does not connect to a PS5 or to any save service.
 
@@ -76,11 +76,59 @@ These are known limitations of the beta; please [report problems in Issues](http
 
 </details>
 
+## Get a decrypted save
+
+Save Lab opens a decrypted story file. It does not connect to a PS5 or to any save service. To get that file, use [GarlicTransfer](https://github.com/earthonion/GarlicTransfer) by earthonion. Its README sums it up: "Upload and Download PS5 saves to a latest firmware console. Without a jailbreak." It moves saves through the PS5's own Data Transfer. It needs a GarlicSaves account, and its Decrypt and Encrypt upload the save to GarlicSaves volunteer workers.
+
+New to GarlicTransfer? Open the first-time guide below before the three steps: it covers installing, signing in, pairing and downloading.
+
+<details>
+<summary><b>First time with GarlicTransfer: install, sign in, pair, download</b></summary>
+
+**Install Python first (macOS and Linux).** GarlicTransfer runs on your own Python 3.10 or later with the packages in its `requirements.txt` (`cryptography` and `psutil`), and its macOS app doesn't include them. Install Python 3.10 or later and those packages as [GarlicTransfer's README](https://github.com/earthonion/GarlicTransfer) describes. GarlicTransfer's build settings bundle Python with its Windows build; we haven't tried that.
+
+**Install GarlicTransfer.** On a Mac, install it with HTransferPS5 0.3.1 or later: **Transfer → Install GarlicTransfer** (version 0.4.5). GarlicTransfer needs macOS's local network access to find the PS5; the official macOS download doesn't ask for it, and HTransferPS5's installer adds that request to its copy. When macOS asks whether GarlicTransfer may find devices on local networks, choose **Allow**. On Windows and Linux, get GarlicTransfer from [its releases](https://github.com/earthonion/GarlicTransfer/releases).
+
+**Create a GarlicSaves account** at [garlicsaves.com/register](https://garlicsaves.com/register), the address GarlicTransfer's README gives.
+
+**Sign in with GarlicSaves** (before pairing). Open **Settings**, keep **Use remote oracle (no jailbroken console needed)** ticked, and click **Authorize this installation**. Your browser opens GarlicSaves: check that the code matches and approve it with your GarlicSaves account.
+
+**Pair with the PS5.**
+
+1. **Locate PS5** → **Find PlayStations**, and choose your PS5 as **OFW**.
+2. Click **Pair this PS5**.
+3. On the PS5: **Settings → System → System Software → Data Transfer**, then select **GarlicTransfer Pairing**. "Can't transfer data" is expected; wait until GarlicTransfer says "Paired!".
+
+GarlicTransfer 0.4.5 forgets the pairing when it restarts, so pair again after reopening it. Version 0.4.11 and later remember it.
+
+**Download your saves.**
+
+1. **PS5 to PC** → **Browse Console Saves**. The PS5 stays at its home screen.
+2. If GarlicTransfer asks, press the PS5's power button until it beeps, then release it.
+3. Tick **all** of GTA VI's saves, not just the slot you'll edit, and click **Download selected**.
+4. When you're done: **Finish and reboot console** → **Continue**.
+
+The files land in `Documents/GarlicTransfer/`, in a folder for your console.
+
+**Back up the download with HTransferPS5.** **Create backup** → **Choose folder and save**, pick your console's folder (the one with `Saves` and `Transfer-Metadata`), then **Verify** ("Integrity verified").
+
+Edit a manual slot, not the autosave.
+
+</details>
+
+1. **Download** all of GTA VI's saves with GarlicTransfer (**PS5 to PC**), not just the slot you'll edit. Copy this download somewhere safe, or import it into HTransferPS5, before you change anything.
+2. **Decrypt:** **Local files** → the container of the **manual slot** you want to edit (`sdimg_SAVEDATASARC000N`) → **Decrypt & edit**.
+3. **Export the story file:** select it → **More ▾** → **Export file**. It is usually named `SARC0004` or similar and starts with `JSAV`. Open that file in Save Lab. Exporting from GarlicTransfer into Save Lab hasn't been recorded end to end yet; if Save Lab refuses the file, see [If something goes wrong](#if-something-goes-wrong).
+
+The `sdimg_…` container is used to transfer the save to the console; Save Lab edits the story file inside it.
+
+[HTransferPS5](https://github.com/htsecurity/HTransferPS5) ([releases](https://github.com/htsecurity/HTransferPS5/releases)) is our companion app (these features need 0.3.1 or later). It keeps a local library of your PS5 saves: import a GarlicTransfer download, verify it with SHA-256, and export copies. It also installs GarlicTransfer 0.4.5 on macOS, and has step-by-step receive and send guides, a small GTA VI story editor (needs Python 3.10+) and Find saves. It is tested by hand on macOS; the Windows and Linux builds are built in CI. If you find it helpful, you can star it on GitHub.
+
 ## Edit your save
 
 ![What you can edit: money, 100% checklist parts, Jason and Lucía, stats and cheat unlocks, each labelled Tested or Experimental](docs/images/what-you-can-edit-en.png)
 
-1. **Open.** Click **Open save** (or drop the file on the Open screen) and pick the **decrypted JSAV story file**. Encrypted `sdimg_…` containers, undecoded ASAV files and other files are refused with "This isn't a decrypted GTA VI story save", and nothing is offered for editing. No file yet? See [Get a decrypted save](#get-a-decrypted-save).
+1. **Open.** Click **Open save** (or drop the file on the Open screen) and pick the **decrypted JSAV story file**. Encrypted `sdimg_…` containers, undecoded ASAV files and other files are refused with "This isn't a decrypted GTA VI story save", and nothing is offered for editing. No file yet? See [Get a decrypted save](#get-a-decrypted-save) above.
 2. **Pick your edits** on the tabs. Nothing is written yet.
 3. **Save edited copy.** Choose a **new** file name (the suggestion is `<your file>-edited`). Save Lab refuses a name that already exists, the file you opened, or a folder it can't write to, and writes nothing in those cases. When it's done it says "Your original save is unchanged."
 
@@ -133,15 +181,17 @@ A control that changes several things carries the label of its riskiest part. Fo
 >
 > These steps haven't been done with a Save Lab copy yet. They are GarlicTransfer's own steps, done with GarlicTransfer 0.4.2 and a story file from another save. Story mode only: never use edited saves online.
 
-**You need:** GarlicTransfer signed in and paired with your PS5, the save you downloaded from this PS5, and your edited copy from Save Lab. See [Get a decrypted save](#get-a-decrypted-save) if you don't have these yet.
+**You need:** GarlicTransfer signed in and paired with your PS5, the download of all of GTA VI's saves from this PS5, and your edited copy from Save Lab. See [Get a decrypted save](#get-a-decrypted-save) if you don't have these yet.
+
+Your GarlicTransfer download must be newer than your last save on the PS5. If you've played and saved since you downloaded, download again and redo the decrypt, export and edit before step 1.
 
 **In GarlicTransfer, on your computer**
 
-1. Go to **Local files**. Pick your console and user, then the game, then the container of the **same manual slot** you edited (named like `sdimg_SAVEDATASARC000N`). Click **Decrypt & edit**.
+1. Go to **Local files**. Pick your console and user, then the game, then the container of the **same manual slot** you edited (named like `sdimg_SAVEDATASARC000N`). Click **Decrypt & edit**. If the workspace from the export is still open, go straight to step 2.
 2. Select the story file `SARC000N`, then **More ▾** → **Replace file…**, and pick your Save Lab copy (Save Lab names it `SARC000N-edited` by default). The file keeps its name `SARC000N`.
 3. Leave **Use current ID** ticked. It is ticked by default and keeps the save on its own account.
 4. Click **Save & encrypt**. To "Replace … with your edited save? A backup will be created first.", click **Continue**.
-5. On the PS5, delete that game's saves. GarlicTransfer's upload asks you to delete the original saves first. This removes **every** save of that game from the console, and the upload sends back the game's saves from your GarlicTransfer download. Anything you saved after downloading is lost, so if you've played since, download again first.
+5. On the PS5, delete **all** of that game's saves: its saved data, not the game itself. GarlicTransfer's upload asks you to delete the original saves first. This removes **every** save of that game from the console, and the upload puts back only what is in your download. That is why you download all of GTA VI's saves, and why the download must be newer than your last save (see **You need**).
 6. Back in GarlicTransfer: **PC to PS5** → **Prepare Upload**. Choose the destination user, tick the game, and click **Upload**.
 
 **On the PS5**
@@ -153,56 +203,14 @@ A control that changes several things carries the label of its riskiest part. Fo
 8. Choose **Load Game** and pick the slot you edited. The slot keeps its old name but loads the edited progress. For cheats, check **Progress → Cheats**.
 
 > [!NOTE]
-> The button names are from GarlicTransfer 0.4.5 with its default layout. That is the version HTransferPS5 installs on macOS, and these buttons have the same names in 0.4.2 and in 0.4.15, the latest. GarlicTransfer's interface is in English only. Decrypt and Encrypt upload the save to GarlicSaves volunteer workers.
+> The button names are from GarlicTransfer 0.4.5 with its default layout. That is the version HTransferPS5 installs on macOS, and these buttons have the same names in 0.4.2 and in 0.4.15 (the latest on 30 November 2026). GarlicTransfer has no Spanish interface. Decrypt and Encrypt upload the save to GarlicSaves volunteer workers.
 
 ### If something goes wrong
 
 - **The slot doesn't load, or something looks wrong:** stop playing on it and go back to your backup. Nobody has had to restore one yet, so there is no tested procedure. Your originals are safe in two places: the untouched download you kept (for example in HTransferPS5), and the container GarlicTransfer replaced, which it keeps in `Other Needed Data/Backups/`. The expected route is to put the original container back in GarlicTransfer, then delete that game's saves on the PS5 and upload it the same way (steps 5–7).
 - **Save Lab refuses to save:** choose a new name in a local folder on a file system that supports hard links, such as APFS, NTFS, or ext4.
 - **Verification fails:** keep the original and try a freshly decrypted copy.
-- **"This isn't a decrypted GTA VI story save":** you opened the encrypted `sdimg_…` container or a file that isn't a decrypted JSAV. Export the story file from the decrypted save (see below). A slot can also come back undecoded (ASAV), and Save Lab can't edit those.
-
-## Get a decrypted save
-
-Save Lab opens a decrypted story file. It does not connect to a PS5 or to any save service. To get that file, use [GarlicTransfer](https://github.com/earthonion/GarlicTransfer) by earthonion. Its README sums it up: "Upload and Download PS5 saves to a latest firmware console. Without a jailbreak." It moves saves through the PS5's own Data Transfer. It needs a GarlicSaves account, and its Decrypt and Encrypt upload the save to GarlicSaves volunteer workers.
-
-1. **Download** your saves with GarlicTransfer (**PS5 to PC**). Keep this download as your backup.
-2. **Decrypt:** **Local files** → the container of the **manual slot** you want to edit (`sdimg_SAVEDATASARC000N`) → **Decrypt & edit**.
-3. **Export the story file:** select it → **More ▾** → **Export file**. It is usually named `SARC0004` or similar and starts with `JSAV`. Open that file in Save Lab.
-
-The `sdimg_…` container is used to transfer the save to the console; Save Lab edits the story file inside it.
-
-<details>
-<summary><b>First time with GarlicTransfer: install, sign in, pair, download</b></summary>
-
-**Install.** On a Mac, install it with HTransferPS5 0.3.1 or later: **Transfer → Install GarlicTransfer** (version 0.4.5). GarlicTransfer needs macOS's local network access to find the PS5; the official macOS download doesn't ask for it, and HTransferPS5's installer adds that request to its copy. On Windows and Linux, get GarlicTransfer from [its releases](https://github.com/earthonion/GarlicTransfer/releases). When macOS asks whether GarlicTransfer may find devices on local networks, choose **Allow**. On macOS and Linux, GarlicTransfer uses your own Python 3.10 or later with `cryptography`.
-
-**Sign in with GarlicSaves** (before pairing). Open **Settings**, keep **Use remote oracle (no jailbroken console needed)** ticked, and click **Authorize this installation**. Your browser opens GarlicSaves: check that the code matches and approve it with your GarlicSaves account.
-
-**Pair with the PS5.**
-
-1. **Locate PS5** → **Find PlayStations**, and choose your PS5 as **OFW**.
-2. Click **Pair this PS5**.
-3. On the PS5: **Settings → System → System Software → Data Transfer**, then select **GarlicTransfer Pairing**. "Can't transfer data" is expected; wait until GarlicTransfer says "Paired!".
-
-GarlicTransfer 0.4.5 forgets the pairing when it restarts, so pair again after reopening it. Version 0.4.11 and later remember it.
-
-**Download your saves.**
-
-1. **PS5 to PC** → **Browse Console Saves**. The PS5 stays at its home screen.
-2. If GarlicTransfer asks, press the PS5's power button until it beeps, then release it.
-3. Tick the saves and click **Download selected**.
-4. When you're done: **Finish and reboot console** → **Continue**.
-
-The files land in `Documents/GarlicTransfer/`, in a folder for your console.
-
-**Back up the download with HTransferPS5.** **Create backup** → **Choose folder and save**, pick the downloaded folder, then **Verify** ("Integrity verified").
-
-Use a manual slot, not the autosave.
-
-</details>
-
-[HTransferPS5](https://github.com/htsecurity/HTransferPS5) ([releases](https://github.com/htsecurity/HTransferPS5/releases)) is our companion app (these features need 0.3.1 or later). It keeps a local library of your PS5 saves: import a GarlicTransfer download, verify it with SHA-256, and export copies. It also installs GarlicTransfer 0.4.5 on macOS, and has step-by-step receive and send guides, a small GTA VI story editor (needs Python 3.10+) and Find saves. It is tested by hand on macOS; the Windows and Linux builds are built in CI. If you find it helpful, you can star it on GitHub.
+- **"This isn't a decrypted GTA VI story save":** you opened the encrypted `sdimg_…` container or a file that isn't a decrypted JSAV. Export the story file from the decrypted save (see [Get a decrypted save](#get-a-decrypted-save)). A slot can also come back undecoded (ASAV), and Save Lab can't edit those.
 
 ## FAQ
 
