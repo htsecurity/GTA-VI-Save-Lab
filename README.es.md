@@ -14,6 +14,8 @@ GTA VI Save Lab es una aplicación de escritorio gratuita que edita en tu ordena
 
 > [!TIP]
 > **Apoya el proyecto ⭐** Si GTA VI Save Lab recibe suficiente apoyo (estrellas, compartidos, comentarios), grabaré yo mismo todo el proceso de verdad en mi PS5, paso a paso: descargar la partida, editarla y volver a cargarla para que funcione. Dale una estrella al repositorio y compártelo si quieres ese vídeo.
+> 
+> **¿Necesitas ayuda?** Si algo no queda claro, pregúntalo en los comentarios del vídeo o [abre una incidencia](https://github.com/htsecurity/GTA-VI-Save-Lab/issues) (nunca adjuntes tu archivo de guardado): intentaré ayudar a todos.
 
 ## Cómo funciona
 

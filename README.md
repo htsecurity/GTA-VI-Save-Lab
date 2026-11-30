@@ -14,6 +14,8 @@ GTA VI Save Lab is a free desktop app that edits **decrypted** GTA VI story-mode
 
 > [!TIP]
 > **Support the project ⭐** If GTA VI Save Lab gets enough support (stars, shares, feedback), I'll record the whole process for real on my own PS5, step by step: downloading the save, editing it and loading it back so it works. Star the repo and share it if you want that video.
+> 
+> **Need help?** If something isn't clear, ask in the video comments or [open an issue](https://github.com/htsecurity/GTA-VI-Save-Lab/issues) (never attach your save file): I'll try to help everyone.
 
 ## How it works
 
