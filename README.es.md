@@ -17,6 +17,17 @@ GTA VI Save Lab es una aplicación de escritorio gratuita que edita en tu ordena
 > 
 > **¿Necesitas ayuda?** Si algo no queda claro, pregúntalo en los comentarios del vídeo o [abre una incidencia](https://github.com/htsecurity/GTA-VI-Save-Lab/issues) (nunca adjuntes tu archivo de guardado): intentaré ayudar a todos.
 
+## Vídeos tutoriales
+
+[![Mira el tutorial completo en YouTube: dinero al máximo en GTA VI de PS5 sin jailbreak](https://img.youtube.com/vi/Qldwy0EFGoc/maxresdefault.jpg)](https://www.youtube.com/watch?v=Qldwy0EFGoc)
+
+- ▶ **Tutorial completo (3,5 min):** [Dinero al MÁXIMO en GTA VI de PS5 sin jailbreak + todos los trucos (experimental)](https://www.youtube.com/watch?v=Qldwy0EFGoc)
+- ▶ **Short: haz copia de tus partidas de PS5:** [youtube.com/shorts/VjIZe86GOkA](https://youtube.com/shorts/VjIZe86GOkA)
+- ▶ **Short: edita una partida de GTA VI:** [youtube.com/shorts/338mbu3PK58](https://youtube.com/shorts/338mbu3PK58)
+- ▶ **Short: carga la partida editada en tu PS5:** [youtube.com/shorts/q5T6W9sbUt4](https://youtube.com/shorts/q5T6W9sbUt4)
+
+In English: [full tutorial](https://www.youtube.com/watch?v=p83wIQeZahg). La narración es una voz de IA generada en local; puedes preguntar en los comentarios de los vídeos.
+
 ## Cómo funciona
 
 ![Cómo funciona: descarga la partida con GarlicTransfer, edítala con Save Lab y devuélvela con GarlicTransfer](docs/images/how-it-works-es.png)

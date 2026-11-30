@@ -17,6 +17,17 @@ GTA VI Save Lab is a free desktop app that edits **decrypted** GTA VI story-mode
 > 
 > **Need help?** If something isn't clear, ask in the video comments or [open an issue](https://github.com/htsecurity/GTA-VI-Save-Lab/issues) (never attach your save file): I'll try to help everyone.
 
+## Video tutorials
+
+[![Watch the full tutorial on YouTube: MAX money in GTA VI on PS5 without jailbreak](https://img.youtube.com/vi/p83wIQeZahg/maxresdefault.jpg)](https://www.youtube.com/watch?v=p83wIQeZahg)
+
+- ▶ **Full tutorial (3.5 min):** [MAX money in GTA VI on PS5 without jailbreak + all cheats unlocked (experimental)](https://www.youtube.com/watch?v=p83wIQeZahg)
+- ▶ **Short: back up your PS5 saves:** [youtube.com/shorts/UvvQN41IzMw](https://youtube.com/shorts/UvvQN41IzMw)
+- ▶ **Short: edit a GTA VI save:** [youtube.com/shorts/rixI1I3ozE8](https://youtube.com/shorts/rixI1I3ozE8)
+- ▶ **Short: load the edited save on your PS5:** [youtube.com/shorts/yiMRc-zOgNU](https://youtube.com/shorts/yiMRc-zOgNU)
+
+En español: [tutorial completo](https://www.youtube.com/watch?v=Qldwy0EFGoc). The narration is an AI voice generated locally; questions are welcome in the video comments.
+
 ## How it works
 
 ![How it works: download the save with GarlicTransfer, edit it with Save Lab, put it back with GarlicTransfer](docs/images/how-it-works-en.png)
