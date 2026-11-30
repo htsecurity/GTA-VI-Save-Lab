@@ -85,9 +85,9 @@ New to GarlicTransfer? Open the first-time guide below before the three steps: i
 <details>
 <summary><b>First time with GarlicTransfer: install, sign in, pair, download</b></summary>
 
-**Install Python first (macOS and Linux).** GarlicTransfer runs on your own Python 3.10 or later with the packages in its `requirements.txt` (`cryptography` and `psutil`), and its macOS app doesn't include them. Install Python 3.10 or later and those packages as [GarlicTransfer's README](https://github.com/earthonion/GarlicTransfer) describes. GarlicTransfer's build settings bundle Python with its Windows build; we haven't tried that.
+**Install Python first (macOS and Linux).** GarlicTransfer runs on your own Python 3.10 or later with the packages in its `requirements.txt` (`cryptography` and `psutil`), and its macOS app doesn't include them. Install Python 3.10 or later and those packages first (see [GarlicTransfer's README](https://github.com/earthonion/GarlicTransfer)). GarlicTransfer's build settings bundle Python with its Windows build; we haven't tried that.
 
-**Install GarlicTransfer.** On a Mac, install it with HTransferPS5 0.3.1 or later: **Transfer → Install GarlicTransfer** (version 0.4.5). GarlicTransfer needs macOS's local network access to find the PS5; the official macOS download doesn't ask for it, and HTransferPS5's installer adds that request to its copy. When macOS asks whether GarlicTransfer may find devices on local networks, choose **Allow**. On Windows and Linux, get GarlicTransfer from [its releases](https://github.com/earthonion/GarlicTransfer/releases).
+**Install GarlicTransfer.** On a Mac, install it with [HTransferPS5](https://github.com/htsecurity/HTransferPS5) 0.3.1 or later (our companion app, described below): **Transfer → Install GarlicTransfer** (version 0.4.5). GarlicTransfer needs macOS's local network access to find the PS5; the official macOS download doesn't ask for it, and HTransferPS5's installer adds that request to its copy. When macOS asks whether GarlicTransfer may find devices on local networks, choose **Allow**. On Windows and Linux, get GarlicTransfer from [its releases](https://github.com/earthonion/GarlicTransfer/releases).
 
 **Create a GarlicSaves account** at [garlicsaves.com/register](https://garlicsaves.com/register), the address GarlicTransfer's README gives.
 
