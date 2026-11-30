@@ -2,11 +2,25 @@
 
 [Español](README.es.md) · **English**
 
-A free desktop editor for **decrypted** GTA VI story-mode saves. Open the save, then raise money up to what the game lets you spend, complete parts of the 100% checklist, unlock cheats, adjust Jason and Lucía, and browse every stat. Save Lab works on your computer and never changes the file you opened: each edit goes into a new file, and the values written are read back and checked. Nothing to install: the app brings its own Python and the Save Garage 1.36.2 editing engine. Licensed under GPL-3.0.
+![GTA VI Save Lab: a free editor for GTA VI story saves, shown with a made-up demo save](docs/images/banner-en.png)
 
-![GTA VI Save Lab with a save open on the Overview tab](docs/screenshots/overview.png)
+[![Latest release](https://img.shields.io/github/v/release/htsecurity/GTA-VI-Save-Lab?label=release)](https://github.com/htsecurity/GTA-VI-Save-Lab/releases/latest)
+[![Licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-blue)](LICENSE)
 
-To organize, verify, and export PS5 backups, see [HTransferPS5](https://github.com/htsecurity/HTransferPS5). If you find it helpful, you can star it on GitHub.
+GTA VI Save Lab is a free desktop app that edits **decrypted** GTA VI story-mode saves on your computer. Raise your money up to what the game lets you spend, complete parts of the 100% checklist, unlock cheats, adjust Jason and Lucía, and browse every stat. It never changes the file you open: each edit goes into a new file, and the values written are read back and checked. There is nothing else to install: the app brings its own Python and the Save Garage 1.36.2 editing engine.
+
+> [!NOTE]
+> **Where things stand.** Save Lab 1.0.0 was tested end to end on a copy of a real save on a Mac: open, edit, save the copy, read it back. Nobody has loaded a Save Lab copy on a PS5 yet, so keep a backup of your save.
+
+## How it works
+
+![How it works: download the save with GarlicTransfer, edit it with Save Lab, put it back with GarlicTransfer](docs/images/how-it-works-en.png)
+
+1. **Download** your save from the PS5 to your computer with [GarlicTransfer](https://github.com/earthonion/GarlicTransfer).
+2. **Edit** it on your computer with Save Lab, which writes a new, edited copy.
+3. **Put it back** on the PS5 with GarlicTransfer, then load the slot in the game.
+
+GarlicTransfer moves the save; Save Lab only edits the file. Save Lab does not connect to a PS5 or to any save service.
 
 ## Download
 
@@ -14,13 +28,14 @@ Get the file for your computer from the [latest release](https://github.com/htse
 
 | Computer | File | Status |
 | --- | --- | --- |
-| macOS, Apple Silicon | `…-mac-arm64.dmg` | Supported |
+| macOS, Apple Silicon | `…-mac-arm64.dmg` | ✅ Supported |
 | macOS, Intel | `…-mac-x64.dmg` | Beta |
 | Windows, 64-bit | `…-win-x64-setup.exe` (installer) or `…-win-x64-portable.exe` (runs without installing) | Beta |
 | Linux, 64-bit | `….AppImage` | Beta |
 | Command line, any system with Python 3.10+ | `GTA-VI-Save-Lab-cli-portable.zip` | See [Command line](#command-line) |
 
-**Supported** means checked by hand on a Mac with Apple Silicon. **Beta** builds are built automatically in CI for each system, where the unpacked Windows and Linux apps also pass an automatic start-up test; the downloadable installers and the AppImage are not started there, and nobody has tried any beta build by hand yet. Please [report problems](https://github.com/htsecurity/GTA-VI-Save-Lab/issues).
+- **Supported** means checked by hand on a Mac with Apple Silicon.
+- **Beta** builds are built automatically in CI for each system, where the unpacked Windows and Linux apps also pass an automatic start-up test. The downloadable installers and the AppImage are not started there, and nobody has tried any beta build by hand yet. Please [report problems](https://github.com/htsecurity/GTA-VI-Save-Lab/issues).
 
 The builds are not signed with a paid certificate (the macOS app is ad-hoc signed and not notarized; the Windows files are unsigned), so your system warns you the first time you open them.
 
@@ -45,41 +60,33 @@ chmod +x GTA-VI-Save-Lab-*.AppImage
 ./GTA-VI-Save-Lab-*.AppImage
 ```
 
-The AppImage needs FUSE 2 (`libfuse.so.2`), which Ubuntu 22.04 and later don't install by default. If it doesn't open and says "AppImages require FUSE to run", install it once with `sudo apt install libfuse2t64` on Ubuntu 24.04 and later, or `sudo apt install libfuse2` on Ubuntu 22.04. Install `libfuse2`, not the `fuse` package, which conflicts with fuse3. To run it without installing anything, unpack it with `./GTA-VI-Save-Lab-*.AppImage --appimage-extract` and start `./squashfs-root/AppRun`.
+<details>
+<summary>The AppImage doesn't open ("AppImages require FUSE to run")</summary>
 
-Where unprivileged user namespaces are restricted (Ubuntu 24.04 and later restrict them through AppArmor), the AppImage starts with Chromium's sandbox turned off. These are known limitations of the beta; please [report problems in Issues](https://github.com/htsecurity/GTA-VI-Save-Lab/issues).
+The AppImage needs FUSE 2 (`libfuse.so.2`), which Ubuntu 22.04 and later don't install by default. Install it once:
 
-## Using the app
+- Ubuntu 24.04 and later: `sudo apt install libfuse2t64`
+- Ubuntu 22.04: `sudo apt install libfuse2`
 
-1. Click **Open save** (or drop the file on the Open screen) and pick the **decrypted JSAV story file**. Encrypted `sdimg_…` containers, undecoded ASAV files and other files are refused with "This isn't a decrypted GTA VI story save", and nothing is offered for editing.
-2. Plan your edits on the tabs below. Nothing is written yet.
-3. Click **Save edited copy** and choose a **new** file name. Save Lab refuses a name that already exists, the file you opened, or a folder it can't write to, and writes nothing in those cases.
+Install `libfuse2`, not the `fuse` package, which conflicts with fuse3. To run it without installing anything, unpack it with `./GTA-VI-Save-Lab-*.AppImage --appimage-extract` and start `./squashfs-root/AppRun`.
 
-The interface is in English or Spanish. It follows your system language (English for any other language), and the language menu at the top right remembers your choice.
+Where unprivileged user namespaces are restricted (Ubuntu 24.04 and later restrict them through AppArmor), the AppImage starts with Chromium's sandbox turned off.
 
-If the engine can't read one part of a save, which is common early in the story, only that section shows "Not available for this save"; everything else still works.
+These are known limitations of the beta; please [report problems in Issues](https://github.com/htsecurity/GTA-VI-Save-Lab/issues).
 
-### Tested and Experimental
+</details>
 
-Every edit carries a label:
+## Edit your save
 
-- **Tested**: seen working in game, or confirmed in the Save Garage 1.36.2 notes: the Status column of [What you can change](https://github.com/NotHGM/save-garage/blob/v1.36.2/README.md#what-you-can-change) in its README and the notes below it. They say money (without the extra stacks), named stats (except distances and the story and styles percentages) and the four capacity bars were tested on a PS5, and that gym memberships, map discoveries, meditation and fencing were confirmed in game.
-- **Experimental**: not confirmed in game yet. Keep your backup at hand.
+![What you can edit: money, 100% checklist parts, Jason and Lucía, stats and cheat unlocks, each labelled Tested or Experimental](docs/images/what-you-can-edit-en.png)
 
-A control that changes several things carries the label of its riskiest part. For example, **Max out attributes for both** is Experimental because it also raises levels and skills, although the capacity bars it fills are tested on their own.
+1. **Open.** Click **Open save** (or drop the file on the Open screen) and pick the **decrypted JSAV story file**. Encrypted `sdimg_…` containers, undecoded ASAV files and other files are refused with "This isn't a decrypted GTA VI story save", and nothing is offered for editing. No file yet? See [Get a decrypted save](#get-a-decrypted-save).
+2. **Pick your edits** on the tabs. Nothing is written yet.
+3. **Save edited copy.** Choose a **new** file name (the suggestion is `<your file>-edited`). Save Lab refuses a name that already exists, the file you opened, or a folder it can't write to, and writes nothing in those cases. When it's done it says "Your original save is unchanged."
 
-### The tabs
-
-| Tab | What it does | Label |
-| --- | --- | --- |
-| **Overview** | Cheats unlocked, completion, balances found, health, file size, SHA-256 and engine version. Read only. | — |
-| **Money** | The bank account, Family Savings and each character's cash. Type a value or press **To max** / **All to max**; max is what the game lets you spend. A balance of 0 isn't stored in the save, so it isn't listed: get a little money in game, save, and open the save again. | Tested |
-| | **Allow extra stacks above the spendable limit**: lets the bank go past the spendable max with Save Garage's extra money stacks. Off by default. | Experimental |
-| **Cheats** | Unlock all 61 cheats the engine knows, or tick the ones you want. **Use cheats before finishing the story** sets the flag the game normally sets after the ending. Using a cheat in game turns off saving and trophies for that session. Super Jump has no unlock ID yet. | Experimental until confirmed in game |
-| **Characters** | Capacity bars, levels, lowest skill and criminal profile for Jason and Lucía. Edits: **Max out attributes for both** (fills the four capacity bars and raises levels, skills and the special meter), criminal profile (−100 to 0.25; Clean is 0), health of the active character, and **Fill armour** (refills armour and puts on a vest each character already owns). | Experimental. The four capacity bars on their own are tested, but the switch also raises levels and skills. |
-| **Completion** | The 100% figure now and after your picks, worked out on a copy in memory. Tick parts to complete; **Select tested parts** ticks only the tested ones. | Tested: Gyms, Discovery, Activities (meditation) and Fencing. Experimental: Compendium, Challenges, Robberies, Other activities, Hoops, Vehicles and Collectibles. |
-| **Stats** | Search and browse every stat in the save. Editing values needs the **Advanced: edit raw stats** switch. The Save Garage notes confirm named stats on a PS5 except distances and the story and styles percentages. | Experimental (raw stat edits) |
-| **About** | Credits, licence and the notices below. | — |
+> [!NOTE]
+> **Tested** means seen working in game, or confirmed in the Save Garage 1.36.2 notes.
+> **Experimental** means not confirmed in game yet. Keep your backup at hand.
 
 | Money | Completion |
 | --- | --- |
@@ -87,19 +94,166 @@ A control that changes several things carries the label of its riskiest part. Fo
 | **Cheats** | **Characters** |
 | ![Cheats tab with three of 61 cheats unlocked](docs/screenshots/cheats.png) | ![Characters tab with capacity bars and levels for Lucía and Jason](docs/screenshots/characters.png) |
 
-The screenshots use made-up data. The app also follows your system's dark theme ([screenshot](docs/screenshots/overview-dark.png)), and the interface is available in Spanish ([screenshot](docs/screenshots/es-money.png)).
+The screenshots use made-up data. A save opens on the Overview tab ([screenshot](docs/screenshots/overview.png)). The app also follows your system's dark theme ([screenshot](docs/screenshots/overview-dark.png)), and the interface is available in Spanish ([screenshot](docs/screenshots/es-money.png)). It follows your system language (English for any other language), and the language menu at the top right remembers your choice.
+
+If the engine can't read one part of a save, which is common early in the story, only that section shows "Not available for this save"; everything else still works.
+
+<details>
+<summary><b>What each tab does, and its label</b></summary>
+
+| Tab | What it does | Label |
+| --- | --- | --- |
+| **Overview** | Cheats unlocked, completion, balances found, health, file size, SHA-256 and engine version. Read only. | — |
+| **Money** | The bank account, Family Savings and each character's cash. Type a value or press **To max** / **All to max**; max is what the game lets you spend. A balance of 0 isn't stored in the save, so it isn't listed: get a little money in game, save, and open the save again. | Tested |
+| | **Allow extra stacks above the spendable limit**: lets the bank go past the spendable max with Save Garage's extra money stacks. Off by default. | Experimental |
+| **Cheats** | Unlock all 61 cheats the engine knows, or tick the ones you want. Each one is marked unlocked in the save's unlock list and its tracker completed (Save Garage 1.36's edit, which EizoVoid reports testing on a PS5). The game lists cheats after the story ending; **Use cheats before finishing the story** sets the flag that allows them earlier and may show other post-story menus. Super Jump can't be unlocked yet. Using a cheat in game turns off saving and trophies for that session. | Experimental: not yet confirmed in game |
+| **Characters** | Capacity bars, levels, lowest skill and criminal profile for Jason and Lucía. Edits: **Max out attributes for both** (fills the four capacity bars and raises levels, skills and the special meter), criminal profile (−100 to 0.25; Clean is 0), health of the active character, and **Fill armour** (refills armour and puts on a vest each character already owns). | Experimental. The four capacity bars on their own are tested, but the switch also raises levels and skills. |
+| **Completion** | The 100% figure now and after your picks, worked out on a copy in memory. Tick parts to complete; **Select tested parts** ticks only the tested ones. It completes parts of the 100% checklist, not the whole 100%. | Tested: Gyms, Discovery, Activities (meditation) and Fencing. Experimental: Compendium, Challenges, Robberies, Other activities, Hoops, Vehicles and Collectibles. |
+| **Stats** | Search and browse every stat in the save. Editing values needs the **Advanced: edit raw stats** switch. The Save Garage notes confirm named stats on a PS5 except distances and the story and styles percentages. | Experimental (raw stat edits) |
+| **About** | Credits, licence and the notices below. | — |
+
+</details>
+
+<details>
+<summary><b>Where the Tested labels come from</b></summary>
+
+- **Tested**: seen working in game, or confirmed in the Save Garage 1.36.2 notes: the Status column of [What you can change](https://github.com/NotHGM/save-garage/blob/v1.36.2/README.md#what-you-can-change) in its README and the notes below it. They say money (without the extra stacks), named stats (except distances and the story and styles percentages) and the four capacity bars were tested on a PS5, and that gym memberships, map discoveries, meditation and fencing were confirmed in game.
+- **Experimental**: not confirmed in game yet. Keep your backup at hand.
+
+A control that changes several things carries the label of its riskiest part. For example, **Max out attributes for both** is Experimental because it also raises levels and skills, although the capacity bars it fills are tested on their own.
+
+</details>
+
+## Load the edited save on your PS5 — step by step
+
+![Put the edited save back on the PS5: steps in GarlicTransfer, on the PS5 and in the game](docs/images/load-on-ps5-en.png)
+
+> [!WARNING]
+> **Back up first.** Before you change anything, keep the untouched save you downloaded with GarlicTransfer (its original `sdimg_…` files) somewhere safe. [HTransferPS5](https://github.com/htsecurity/HTransferPS5) can keep it in a library and check it with SHA-256.
+>
+> These steps haven't been done with a Save Lab copy yet. They are GarlicTransfer's own steps, done with GarlicTransfer 0.4.2 and a story file from another save. Story mode only: never use edited saves online.
+
+**You need:** GarlicTransfer signed in and paired with your PS5, the save you downloaded from this PS5, and your edited copy from Save Lab. See [Get a decrypted save](#get-a-decrypted-save) if you don't have these yet.
+
+**In GarlicTransfer, on your computer**
+
+1. Go to **Local files**. Pick your console and user, then the game, then the container of the **same manual slot** you edited (named like `sdimg_SAVEDATASARC000N`). Click **Decrypt & edit**.
+2. Select the story file `SARC000N`, then **More ▾** → **Replace file…**, and pick your Save Lab copy (Save Lab names it `SARC000N-edited` by default). The file keeps its name `SARC000N`.
+3. Leave **Use current ID** ticked. It is ticked by default and keeps the save on its own account.
+4. Click **Save & encrypt**. To "Replace … with your edited save? A backup will be created first.", click **Continue**.
+5. On the PS5, delete that game's saves. GarlicTransfer's upload asks you to delete the original saves first.
+6. Back in GarlicTransfer: **PC to PS5** → **Prepare Upload**. Choose the destination user, tick the game, and click **Upload**.
+
+**On the PS5**
+
+7. Go to **Settings → System → System Software → Data Transfer** and select **GarlicTransfer**. Follow the prompts; GarlicTransfer's README says to press **Continue**, then **Start transfer**. Don't press the PS5's power button during the upload. When it's done, press **Cancel** in GarlicTransfer.
+
+**In the game**
+
+8. Choose **Load Game** and pick the slot you edited. The slot keeps its old name but loads the edited progress. For cheats, check **Progress → Cheats**.
+
+> [!NOTE]
+> The button names are from GarlicTransfer 0.4.5 with its default layout. That is the version HTransferPS5 installs on macOS, and these buttons have the same names in 0.4.2 and in 0.4.15, the latest. GarlicTransfer's interface is in English only. Decrypt and Encrypt upload the save to GarlicSaves volunteer workers.
+
+### If something goes wrong
+
+- **The slot doesn't load, or something looks wrong:** stop playing on it and load your backup. Put your untouched original container back (GarlicTransfer keeps the one it replaced in `Other Needed Data/Backups/`, and your HTransferPS5 backup holds a verified copy), then delete that game's saves on the PS5 and upload it the same way (steps 5–7).
+- **Save Lab refuses to save:** choose a new name in a local folder on a file system that supports hard links, such as APFS, NTFS, or ext4.
+- **Verification fails:** keep the original and try a freshly decrypted copy.
+- **"This isn't a decrypted GTA VI story save":** you opened the encrypted `sdimg_…` container or a file that isn't a decrypted JSAV. Export the story file from the decrypted save (see below). A slot can also come back undecoded (ASAV), and Save Lab can't edit those.
 
 ## Get a decrypted save
 
-Save Lab opens a decrypted story file. It does not connect to a PS5 or to any save service.
+Save Lab opens a decrypted story file. It does not connect to a PS5 or to any save service. To get that file, use [GarlicTransfer](https://github.com/earthonion/GarlicTransfer) by earthonion. Its README sums it up: "Upload and Download PS5 saves to a latest firmware console. Without a jailbreak." It moves saves through the PS5's own Data Transfer. It needs a GarlicSaves account, and its Decrypt and Encrypt upload the save to GarlicSaves volunteer workers.
 
-Keep a backup of your save and get a decrypted copy of the manual slot you want to edit. The [GarlicTransfer documentation](https://github.com/earthonion/GarlicTransfer) covers downloading and decrypting PS5 saves, and [HTransferPS5](https://github.com/htsecurity/HTransferPS5) helps you organize, verify, and export them. The internal story file is usually named `SARC0004` or similar and starts with `JSAV`. The `sdimg_…` container is used to transfer the save to the console.
+1. **Download** your saves with GarlicTransfer (**PS5 to PC**). Keep this download as your backup.
+2. **Decrypt:** **Local files** → the container of the **manual slot** you want to edit (`sdimg_SAVEDATASARC000N`) → **Decrypt & edit**.
+3. **Export the story file:** select it → **More ▾** → **Export file**. It is usually named `SARC0004` or similar and starts with `JSAV`. Open that file in Save Lab.
 
-## Load the edited copy on PS5
+The `sdimg_…` container is used to transfer the save to the console; Save Lab edits the story file inside it.
 
-Keep your transfer files and the original container. In your transfer tool's editor, open a copy of the same slot, replace only the internal JSAV file, and re-encrypt it for the destination account. Follow the upload guide in [HTransferPS5](https://github.com/htsecurity/HTransferPS5) or [the original GarlicTransfer project](https://github.com/earthonion/GarlicTransfer). In the game, choose **Load Game** and select the edited slot manually to check your changes.
+<details>
+<summary><b>First time with GarlicTransfer: install, sign in, pair, download</b></summary>
 
-If Save Lab refuses to save, choose a new name in a local folder on a file system that supports hard links, such as APFS, NTFS, or ext4. If verification fails, keep the original and try a freshly decrypted copy.
+**Install.** Get GarlicTransfer from [its releases](https://github.com/earthonion/GarlicTransfer/releases). On a Mac, HTransferPS5 can install it for you: **Transfer → Install GarlicTransfer** (version 0.4.5). When macOS asks whether GarlicTransfer may find devices on local networks, choose **Allow**. On macOS and Linux, GarlicTransfer uses your own Python 3.10 or later with `cryptography`.
+
+**Sign in with GarlicSaves** (before pairing). Open **Settings**, keep **Use remote oracle (no jailbroken console needed)** ticked, and click **Authorize this installation**. Your browser opens GarlicSaves: check that the code matches and approve it with your GarlicSaves account.
+
+**Pair with the PS5.**
+
+1. **Locate PS5** → **Find PlayStations**, and choose your PS5 as **OFW**.
+2. Click **Pair this PS5**.
+3. On the PS5: **Settings → System → System Software → Data Transfer**, then select **GarlicTransfer Pairing**. "Can't transfer data" is expected; wait until GarlicTransfer says "Paired!".
+
+GarlicTransfer 0.4.5 forgets the pairing when it restarts, so pair again after reopening it. Version 0.4.11 and later remember it.
+
+**Download your saves.**
+
+1. **PS5 to PC** → **Browse Console Saves**. The PS5 stays at its home screen.
+2. If GarlicTransfer asks, press the PS5's power button until it beeps, then release it.
+3. Tick the saves and click **Download selected**.
+4. When you're done: **Finish and reboot console** → **Continue**.
+
+The files land in `Documents/GarlicTransfer/`, in a folder for your console.
+
+**Back up the download with HTransferPS5.** **Create backup** → **Choose folder and save**, pick the downloaded folder, then **Verify** ("Integrity verified").
+
+Use a manual slot, not the autosave.
+
+</details>
+
+[HTransferPS5](https://github.com/htsecurity/HTransferPS5) ([releases](https://github.com/htsecurity/HTransferPS5/releases)) is our companion app. It keeps a local library of your PS5 saves: import a GarlicTransfer download, verify it with SHA-256, and export copies. It also installs GarlicTransfer 0.4.5 on macOS, and has step-by-step receive and send guides, a small GTA VI story editor (needs Python 3.10+) and Find saves. It is tested by hand on macOS; the Windows and Linux builds are built in CI. If you find it helpful, you can star it on GitHub.
+
+## FAQ
+
+<details>
+<summary><b>Do I need a jailbreak?</b></summary>
+
+No. GarlicTransfer's README says: "Upload and Download PS5 saves to a latest firmware console. Without a jailbreak." It uses the PS5's own Data Transfer, and GarlicSaves volunteer workers handle the keys, the decrypting and the encrypting, so you need a GarlicSaves account. These steps have been run on one PS5 so far.
+
+</details>
+
+<details>
+<summary><b>Is it free?</b></summary>
+
+Save Lab is free and open source under the GPL-3.0. GarlicTransfer and GarlicSaves are separate projects with their own terms; GarlicTransfer needs a GarlicSaves account.
+
+</details>
+
+<details>
+<summary><b>Is it safe for my save?</b></summary>
+
+Save Lab never changes the file you open: every edit goes into a new file, and the values written are read back and checked. An edited save can still misbehave in game, especially after Experimental edits, and nobody has loaded a Save Lab copy on a PS5 yet. Back up your saves before editing, and start with the Tested edits.
+
+</details>
+
+<details>
+<summary><b>Does it work on Windows or Linux?</b></summary>
+
+In beta. The Windows, Linux and Intel Mac builds are built automatically in CI, but nobody has tried them by hand yet. Only macOS on Apple Silicon is supported. The command-line editor runs anywhere with Python 3.10 or later. Please [report problems](https://github.com/htsecurity/GTA-VI-Save-Lab/issues).
+
+</details>
+
+<details>
+<summary><b>Do the cheats work?</b></summary>
+
+Cheats are Experimental: Save Lab marks them unlocked in the copy, but we haven't seen them in game yet, so keep your backup. Super Jump can't be unlocked. The game lists cheats after the story ending, unless you use **Use cheats before finishing the story**. Using a cheat turns off saving and trophies for that session.
+
+</details>
+
+<details>
+<summary><b>Will it give me 100%?</b></summary>
+
+No. It completes parts of the 100% checklist, not the whole 100%. The Completion tab shows the figure before and after your picks.
+
+</details>
+
+<details>
+<summary><b>Will it get me banned? Can I go online?</b></summary>
+
+Save Lab is for story mode only. Never use edited saves online.
+
+</details>
 
 ## Command line
 
@@ -114,7 +268,8 @@ python3 save_lab.py edit --help
 
 Help and messages are in English by default. Add `--lang es` for Spanish; it works before or after `inspect` or `edit`. Command options and JSON keys are the same in both languages. Cheat names, requirements, and error details from the engine, Python, or the operating system keep their original wording.
 
-### Inspect a save
+<details>
+<summary><b>Inspect a save</b></summary>
 
 ```sh
 python3 save_lab.py inspect "./SARC0004" --list-cheats
@@ -122,7 +277,10 @@ python3 save_lab.py inspect "./SARC0004" --list-cheats
 
 The JSON report has these sections: `sha256` and `bytes` (the file hash and size), `players` (each character's criminal profile score and skills), `capacities`, `levels`, `world` (the time of day, current health and armour), `cheats`, `money` (the balances and their maximums), `completion` (the 100% figure, the checklist lines and which parts can be completed) and `stats` (how many stats can be edited). A section the engine can't read in that save shows `"available": false`, and the rest of the report still works. `--list-cheats` adds names, IDs, and requirements. Keep the report alongside your backups if it contains a hash of your save.
 
-### Unlock cheats
+</details>
+
+<details>
+<summary><b>Unlock cheats</b></summary>
 
 ```sh
 python3 save_lab.py edit "./SARC0004" --output "./SARC0004-cheats" --unlock-cheats
@@ -133,7 +291,10 @@ For each selected cheat, the editor completes its tracker and sets its flag in t
 
 The engine recognizes 61 cheats. Its current catalog lacks an unlock ID for **Super Jump**. After loading the slot, check **Progress → Cheats**. Using a cheat in game turns off saving and trophies for that session. [Save Garage release notes](https://github.com/NotHGM/save-garage/releases/tag/v1.36.0)
 
-### Attributes and criminal profiles
+</details>
+
+<details>
+<summary><b>Attributes and criminal profiles</b></summary>
 
 ```sh
 python3 save_lab.py edit "./SARC0004" --output "./SARC0004-attributes" --max-attributes --full-armour --health 250 --jason-profile 0 --lucia-profile 0
@@ -148,7 +309,10 @@ python3 save_lab.py edit "./SARC0004" --output "./SARC0004-attributes" --max-att
 
 `0` is the clean score and a starting point for checking the **Professional** rating. More negative scores raise the criminal profile. The engine has yet to confirm the exact thresholds for **Professional**, **Hardened**, **Violent**, **Psycho**, and **Irredeemable**, and the labels may vary with the game language. To reproduce a rating such as **Violent**, run `inspect` on another save of yours with that rating, record `players.jason.profile` or `players.lucia.profile`, apply the score to the same character in a test copy, and check the rating in game. [Save Garage documentation](https://github.com/NotHGM/save-garage) · [NinjaSaves editor reference](https://ninjasaves.com/cheats/grand-theft-auto-vi-ppsa38500)
 
-### Reusable configuration
+</details>
+
+<details>
+<summary><b>Reusable configuration</b></summary>
 
 Copy the [attributes example](examples/max-attributes.json) or [single-cheat example](examples/one-cheat.json) and remove the keys for changes you wish to skip. The attributes example also has `"unlock_cheats": true`, which unlocks all 61 cheats (Experimental); remove that line if you only want the attributes, armour, health and criminal profiles. Command-line options override matching JSON settings.
 
@@ -158,21 +322,33 @@ python3 save_lab.py edit "./SARC0004" --output "./SARC0004-new" --config "./exam
 
 Keep the quotation marks if a path contains spaces. The output must be a new file name: the editor never overwrites a file.
 
+</details>
+
 ## Development
 
 See [RUN.md](RUN.md) to run the app from source and [CONTRIBUTING.md](CONTRIBUTING.md) for the tests and rules. Changes are listed in [CHANGELOG.md](CHANGELOG.md). The public tests use made-up data only.
 
-## Credits
+## Credits and licence
 
 Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
 
 GTA VI Save Lab is a modified version of Save Garage, not the official one, and it is not made, checked, supported, or endorsed by NotHGM. The editing engine is Save Garage v1.36.2, vendored unchanged with its [NOTICE](vendor/save-garage/NOTICE), [credits](vendor/save-garage/CREDITS.md), and [provenance](vendor/save-garage/UPSTREAM.md). Save Garage builds on gta6-save-editor by CoreyLyu76 (the money editor), and its list of 61 cheats comes from GTA-VI-61-CheatCodes-Unlocker by EizoVoid.
 
+Moving saves to and from the PS5 relies on [GarlicTransfer](https://github.com/earthonion/GarlicTransfer) by earthonion and on the GarlicSaves volunteers who run its workers.
+
 Licensed under the GNU GPL v3 with Save Garage's additional terms; see [LICENSE](LICENSE) and [NOTICE](vendor/save-garage/NOTICE).
 
-## Disclaimers
+### Disclaimers
 
-- GTA VI Save Lab is not affiliated with Sony Interactive Entertainment, Rockstar Games, GarlicTransfer or Save Garage.
+- GTA VI Save Lab is not affiliated with Sony Interactive Entertainment, Rockstar Games, GarlicTransfer, GarlicSaves or Save Garage.
 - Story mode only. Never use edited saves online.
 - Back up your saves before editing. Save Lab never overwrites a file, but an edited save can still misbehave in game, especially after Experimental edits.
 - Free software under the GPL-3.0, with no warranty.
+
+## Privacy
+
+- Save Lab works on your computer. It does not connect to a PS5 or to any save service.
+- GarlicTransfer is different: its Decrypt and Encrypt upload your save to GarlicSaves volunteer workers.
+- The command-line `inspect` report contains a hash of your save; keep it with your backups.
+- When you [report a problem](https://github.com/htsecurity/GTA-VI-Save-Lab/issues), never attach a save file, and remove paths, hashes or names you'd rather keep private.
+- The screenshots, images and public tests use made-up data only.

@@ -1,0 +1,29 @@
+Proposed GitHub "About" for htsecurity/GTA-VI-Save-Lab (set it by hand in the repo settings; nothing here is applied automatically).
+
+Description (max 350 characters):
+Free desktop editor for decrypted GTA VI story saves: money, parts of the 100% checklist, cheats (Experimental), Jason and Lucía, stats. Works on a copy and never changes your original. Use GarlicTransfer to move saves. macOS Apple Silicon; Windows, Linux and Intel Mac in beta. Based on Save Garage by NotHGM. Story mode only. GPL-3.0.
+
+Website:
+https://github.com/htsecurity/GTA-VI-Save-Lab/releases/latest
+
+Topics (up to 20):
+gta6
+gta-vi
+gta6-save-editor
+save-editor
+savegame-editor
+ps5
+ps5-saves
+playstation-5
+garlictransfer
+save-garage
+electron
+desktop-app
+python
+cli
+macos
+windows
+linux
+gpl3
+open-source
+story-mode
