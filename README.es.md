@@ -133,7 +133,7 @@ python3 save_lab.py --lang es edit "./SARC0004" --output "./SARC0004-trucos" --u
 python3 save_lab.py --lang es edit "./SARC0004" --output "./SARC0004-elegidos" --cheat "Body Armor" --cheat "Infinite Ammo"
 ```
 
-Para cada truco elegido, el editor completa su contador y activa su marca en las listas de desbloqueo de la partida. Con eso basta después de terminar la historia. Para probar trucos antes del final, `--allow-before-ending` activa también la marca que habilita las funciones posteriores a la historia. Puede que otros menús aparezcan antes de tiempo. [Implementación de listas y contadores en Save Garage](https://github.com/NotHGM/save-garage/commit/bf085451fc18fe4a1ddf85bbf7cb302ebdc52baf)
+Para cada truco elegido, el editor completa su reto y activa su marca en las listas de desbloqueo de la partida. Según las notas de Save Garage, con eso basta tras el final de la historia; aún no lo hemos confirmado en el juego. Para probar trucos antes del final, `--allow-before-ending` activa también la marca que habilita las funciones posteriores a la historia. Puede que otros menús aparezcan antes de tiempo. [Implementación de listas y contadores en Save Garage](https://github.com/NotHGM/save-garage/commit/bf085451fc18fe4a1ddf85bbf7cb302ebdc52baf)
 
 El motor reconoce 61 trucos. Su catálogo actual no tiene identificador de desbloqueo para **Super Jump**. Tras cargar la ranura, revisa **Progreso → Trucos**. Usar un truco en el juego desactiva el guardado y los trofeos durante esa sesión. [Notas de versión de Save Garage](https://github.com/NotHGM/save-garage/releases/tag/v1.36.0)
 

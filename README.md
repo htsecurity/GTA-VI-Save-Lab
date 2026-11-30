@@ -129,7 +129,7 @@ python3 save_lab.py edit "./SARC0004" --output "./SARC0004-cheats" --unlock-chea
 python3 save_lab.py edit "./SARC0004" --output "./SARC0004-selected" --cheat "Body Armor" --cheat "Infinite Ammo"
 ```
 
-For each selected cheat, the editor completes its tracker and sets its flag in the save's unlock lists. Those edits are sufficient after the story is complete. To try cheats before the ending, `--allow-before-ending` also sets the flag that enables post-story features. Other menus may become visible early. [Unlock lists and tracker implementation in Save Garage](https://github.com/NotHGM/save-garage/commit/bf085451fc18fe4a1ddf85bbf7cb302ebdc52baf)
+For each selected cheat, the editor completes its tracker and sets its flag in the save's unlock lists. Save Garage's notes say that is enough after the story ending; we haven't confirmed it in game yet. To try cheats before the ending, `--allow-before-ending` also sets the flag that enables post-story features. Other menus may become visible early. [Unlock lists and tracker implementation in Save Garage](https://github.com/NotHGM/save-garage/commit/bf085451fc18fe4a1ddf85bbf7cb302ebdc52baf)
 
 The engine recognizes 61 cheats. Its current catalog lacks an unlock ID for **Super Jump**. After loading the slot, check **Progress → Cheats**. Using a cheat in game turns off saving and trophies for that session. [Save Garage release notes](https://github.com/NotHGM/save-garage/releases/tag/v1.36.0)
 
