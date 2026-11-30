@@ -141,12 +141,12 @@ A control that changes several things carries the label of its riskiest part. Fo
 2. Select the story file `SARC000N`, then **More ▾** → **Replace file…**, and pick your Save Lab copy (Save Lab names it `SARC000N-edited` by default). The file keeps its name `SARC000N`.
 3. Leave **Use current ID** ticked. It is ticked by default and keeps the save on its own account.
 4. Click **Save & encrypt**. To "Replace … with your edited save? A backup will be created first.", click **Continue**.
-5. On the PS5, delete that game's saves. GarlicTransfer's upload asks you to delete the original saves first.
+5. On the PS5, delete that game's saves. GarlicTransfer's upload asks you to delete the original saves first. This removes **every** save of that game from the console, and the upload sends back the game's saves from your GarlicTransfer download. Anything you saved after downloading is lost, so if you've played since, download again first.
 6. Back in GarlicTransfer: **PC to PS5** → **Prepare Upload**. Choose the destination user, tick the game, and click **Upload**.
 
 **On the PS5**
 
-7. Go to **Settings → System → System Software → Data Transfer** and select **GarlicTransfer**. Follow the prompts; GarlicTransfer's README says to press **Continue**, then **Start transfer**. Don't press the PS5's power button during the upload. When it's done, press **Cancel** in GarlicTransfer.
+7. Go to **Settings → System → System Software → Data Transfer** → **Continue**, then select **GarlicTransfer** and follow the prompts (GarlicTransfer's README mentions **Start transfer**). Don't press the PS5's power button during the upload. When it's done, press **Cancel** in GarlicTransfer.
 
 **In the game**
 
@@ -157,7 +157,7 @@ A control that changes several things carries the label of its riskiest part. Fo
 
 ### If something goes wrong
 
-- **The slot doesn't load, or something looks wrong:** stop playing on it and load your backup. Put your untouched original container back (GarlicTransfer keeps the one it replaced in `Other Needed Data/Backups/`, and your HTransferPS5 backup holds a verified copy), then delete that game's saves on the PS5 and upload it the same way (steps 5–7).
+- **The slot doesn't load, or something looks wrong:** stop playing on it and go back to your backup. Nobody has had to restore one yet, so there is no tested procedure. Your originals are safe in two places: the untouched download you kept (for example in HTransferPS5), and the container GarlicTransfer replaced, which it keeps in `Other Needed Data/Backups/`. The expected route is to put the original container back in GarlicTransfer, then delete that game's saves on the PS5 and upload it the same way (steps 5–7).
 - **Save Lab refuses to save:** choose a new name in a local folder on a file system that supports hard links, such as APFS, NTFS, or ext4.
 - **Verification fails:** keep the original and try a freshly decrypted copy.
 - **"This isn't a decrypted GTA VI story save":** you opened the encrypted `sdimg_…` container or a file that isn't a decrypted JSAV. Export the story file from the decrypted save (see below). A slot can also come back undecoded (ASAV), and Save Lab can't edit those.
@@ -175,7 +175,7 @@ The `sdimg_…` container is used to transfer the save to the console; Save Lab 
 <details>
 <summary><b>First time with GarlicTransfer: install, sign in, pair, download</b></summary>
 
-**Install.** Get GarlicTransfer from [its releases](https://github.com/earthonion/GarlicTransfer/releases). On a Mac, HTransferPS5 can install it for you: **Transfer → Install GarlicTransfer** (version 0.4.5). When macOS asks whether GarlicTransfer may find devices on local networks, choose **Allow**. On macOS and Linux, GarlicTransfer uses your own Python 3.10 or later with `cryptography`.
+**Install.** On a Mac, install it with HTransferPS5 0.3.1 or later: **Transfer → Install GarlicTransfer** (version 0.4.5). GarlicTransfer needs macOS's local network access to find the PS5; the official macOS download doesn't ask for it, and HTransferPS5's installer adds that request to its copy. On Windows and Linux, get GarlicTransfer from [its releases](https://github.com/earthonion/GarlicTransfer/releases). When macOS asks whether GarlicTransfer may find devices on local networks, choose **Allow**. On macOS and Linux, GarlicTransfer uses your own Python 3.10 or later with `cryptography`.
 
 **Sign in with GarlicSaves** (before pairing). Open **Settings**, keep **Use remote oracle (no jailbroken console needed)** ticked, and click **Authorize this installation**. Your browser opens GarlicSaves: check that the code matches and approve it with your GarlicSaves account.
 
@@ -202,7 +202,7 @@ Use a manual slot, not the autosave.
 
 </details>
 
-[HTransferPS5](https://github.com/htsecurity/HTransferPS5) ([releases](https://github.com/htsecurity/HTransferPS5/releases)) is our companion app. It keeps a local library of your PS5 saves: import a GarlicTransfer download, verify it with SHA-256, and export copies. It also installs GarlicTransfer 0.4.5 on macOS, and has step-by-step receive and send guides, a small GTA VI story editor (needs Python 3.10+) and Find saves. It is tested by hand on macOS; the Windows and Linux builds are built in CI. If you find it helpful, you can star it on GitHub.
+[HTransferPS5](https://github.com/htsecurity/HTransferPS5) ([releases](https://github.com/htsecurity/HTransferPS5/releases)) is our companion app (these features need 0.3.1 or later). It keeps a local library of your PS5 saves: import a GarlicTransfer download, verify it with SHA-256, and export copies. It also installs GarlicTransfer 0.4.5 on macOS, and has step-by-step receive and send guides, a small GTA VI story editor (needs Python 3.10+) and Find saves. It is tested by hand on macOS; the Windows and Linux builds are built in CI. If you find it helpful, you can star it on GitHub.
 
 ## FAQ
 
