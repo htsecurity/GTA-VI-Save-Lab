@@ -33,14 +33,15 @@ Descargas oficiales solo desde [Releases](https://github.com/htsecurity/GTA-VI-S
 
 ## Vídeos tutoriales
 
-[![Mira el tutorial completo en YouTube: dinero al máximo en GTA VI de PS5 sin jailbreak](https://img.youtube.com/vi/Qldwy0EFGoc/maxresdefault.jpg)](https://www.youtube.com/watch?v=Qldwy0EFGoc)
+[![Mira el tutorial completo en YouTube: dinero al máximo en GTA VI de PS5 sin jailbreak](https://img.youtube.com/vi/0BGYkJ6Bp5w/maxresdefault.jpg)](https://www.youtube.com/watch?v=0BGYkJ6Bp5w)
 
-- ▶ **Tutorial completo (3,5 min):** [Dinero al MÁXIMO en GTA VI de PS5 sin jailbreak + trucos desbloqueados (experimental)](https://www.youtube.com/watch?v=Qldwy0EFGoc)
-- ▶ **Short: haz copia de tus partidas de PS5:** [youtube.com/shorts/VjIZe86GOkA](https://youtube.com/shorts/VjIZe86GOkA)
-- ▶ **Short: edita una partida de GTA VI:** [youtube.com/shorts/338mbu3PK58](https://youtube.com/shorts/338mbu3PK58)
-- ▶ **Short: carga la partida editada en tu PS5:** [youtube.com/shorts/q5T6W9sbUt4](https://youtube.com/shorts/q5T6W9sbUt4)
+- ▶ **Tutorial completo (3,5 min):** [Dinero al MÁXIMO en GTA VI de PS5 sin jailbreak + trucos desbloqueados (experimental)](https://www.youtube.com/watch?v=0BGYkJ6Bp5w)
+- ▶ **Short: haz copia de tus partidas de PS5:** [youtube.com/shorts/H-ozB-mRduM](https://youtube.com/shorts/H-ozB-mRduM)
+- ▶ **Short: edita una partida de GTA VI:** [youtube.com/shorts/bsTnilVS3yI](https://youtube.com/shorts/bsTnilVS3yI)
+- ▶ **Short: carga la partida editada en tu PS5:** [youtube.com/shorts/eB7ZJYU8tnM](https://youtube.com/shorts/eB7ZJYU8tnM)
+- ▶ **Resumen de 1 minuto (en inglés):** [GTA VI Save Lab: free editor for GTA VI story saves](https://www.youtube.com/watch?v=5ML4EJAwyK4)
 
-In English: [full tutorial](https://www.youtube.com/watch?v=p83wIQeZahg). La narración es una voz de IA generada en local; puedes preguntar en los comentarios de los vídeos.
+In English: [full tutorial](https://www.youtube.com/watch?v=D-oJakhgjRg). La narración es una voz de IA generada en local; puedes preguntar en los comentarios de los vídeos. Todos los vídeos: [htsecurity en YouTube](https://www.youtube.com/@htsecuritygithub).
 
 ## Cómo funciona
 
