@@ -289,22 +289,28 @@ class ServiceTest(unittest.TestCase):
 
     def test_autosave_too_big_is_refused(self):
         """The game can't read an autosave longer than savedit.AUTOSAVE_MAX, so neither save nor preview makes one
-        (upstream's app refuses it the same way); a manual slot of the same size is fine."""
+        (upstream's app refuses it the same way); a manual slot of the same size is fine. The autosave's story file is
+        memory.dat, the file inside the sdimg_sce_sdmemory slot (upstream app.py inner_name); the slot's own name counts
+        too, and case is ignored."""
         engine = make_engine()
         engine.savedit.AUTOSAVE_MAX = len(fixture()) // 2
-        self.source = self.tmp / engine.savedit.AUTOSAVE_FILE
-        self.source.write_bytes(fixture())
-        svc = Service(lambda: engine)
-        self.assertIn('result', svc.handle(self.req('open', {'path': str(self.source)})))
-        before = self.listing()
         out = self.tmp / 'edited'
-        for method, params in (('preview', {'plan': {'cheats': 'all'}}),
-                               ('save', {'plan': {'cheats': 'all'}, 'output': str(out)})):
-            with self.subTest(method=method):
-                res = svc.handle(self.req(method, params))
-                self.assertEqual(res['error']['data']['key'], 'autosave_too_big')
-                self.assertIn('manual', res['error']['message'])
-        self.assertEqual(self.listing(), before)
+        for number, name in enumerate(('memory.dat', 'MEMORY.DAT', engine.savedit.AUTOSAVE_FILE)):
+            folder = self.tmp / f'autosave {number}'
+            folder.mkdir()
+            self.source = folder / name
+            self.source.write_bytes(fixture())
+            svc = Service(lambda: engine)
+            self.assertIn('result', svc.handle(self.req('open', {'path': str(self.source)})))
+            before = self.listing()
+            for method, params in (('preview', {'plan': {'cheats': 'all'}}),
+                                   ('save', {'plan': {'cheats': 'all'}, 'output': str(out)})):
+                with self.subTest(name=name, method=method):
+                    res = svc.handle(self.req(method, params))
+                    self.assertEqual(res['error']['data']['key'], 'autosave_too_big')
+                    self.assertIn('manual', res['error']['message'])
+            self.assertEqual(self.listing(), before)
+            self.assertFalse(out.exists())
         spanish, english = (i18n.translate(lang, 'autosave_too_big', size=1, max=2) for lang in ('es', 'en'))
         self.assertNotEqual(spanish, english)
         manual = self.tmp / 'manual slot'

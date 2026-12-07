@@ -271,9 +271,45 @@ def part_read(part):
     return lambda data: {'part': part, 'done': part in unpack_save(data)[STATS].get('completed', [])}
 
 
+# Like engine activities2.UNLOCKS and UNLOCK_NAME: (entry name, line), and the 32-bit id of each entry. One id is above
+# 2**31, so a save holds it as a negative int32. The base fixture holds none of them; activities_fixture() holds all.
+ACTIVITY_UNLOCKS = (('unlock_arcade_game', 'videogames'), ('unlock_racing_series', 'races'),
+                    ('unlock_race_challenge_trial', 'racechallenges'), ('unlock_drone_fee_paid', 'drones'))
+ACTIVITY_UNLOCK_IDS = {'unlock_arcade_game': 0x200, 'unlock_racing_series': 0x80000201,
+                       'unlock_race_challenge_trial': 0x202, 'unlock_drone_fee_paid': 0x203}
+ACTIVITY_UNLOCK_NAME = {ACTIVITY_UNLOCK_IDS[name]: name for name, _ in ACTIVITY_UNLOCKS}
+
+
+def signed32(value):
+    return value - (1 << 32) if value >= 1 << 31 else value
+
+
+def activities_fixture():
+    """fixture() whose unlock lists also hold every activity entry, locked (one with another bit already set)."""
+    sections = unpack_save(fixture())
+    lists = sections[UNLOCKS]
+    lists[IDS]['$data'] += [signed32(ACTIVITY_UNLOCK_IDS[name]) for name, _ in ACTIVITY_UNLOCKS]
+    lists[STATES]['$data'] += [0, 1, 0, 0]
+    return pack_save(sections)
+
+
+def raise_activity_unlocks(sections, choice):
+    """Like activities2.apply: 'full' on a line sets the unlocked bit (2) on that line's entries the lists hold."""
+    levels = choice.get('level', 'full')
+    full = {line for _, line in ACTIVITY_UNLOCKS
+            if (levels.get(line, 'full') if isinstance(levels, dict) else levels) == 'full'}
+    raise_ids = {ACTIVITY_UNLOCK_IDS[name] for name, line in ACTIVITY_UNLOCKS if line in full}
+    lists = sections[UNLOCKS]
+    for index, key in enumerate(lists[IDS]['$data']):
+        if key & 0xffffffff in raise_ids:
+            lists[STATES]['$data'][index] |= 2
+
+
 def completion_apply(data, choices):
     """Like savedit.apply's Completion step: each part records its choice, then the overall figure is worked out."""
     sections = unpack_save(data)
+    if 'activities2' in choices:
+        raise_activity_unlocks(sections, choices['activities2'])
     stats = sections[STATS]
     stats['completed'] = list(dict.fromkeys([*stats.get('completed', []), *choices]))
     stats['choices'] = {**stats.get('choices', {}), **choices}
@@ -458,6 +494,8 @@ AUTOSAVE_MAX = 2080000
 def make_engine():
     parts = {PART_MODULES.get(part, part): SimpleNamespace(read=part_read(part))
              for part in COMPLETION_PARTS if part != 'challenges' and part not in NEW_PARTS}
+    parts['activities2'] = SimpleNamespace(read=part_read('activities2'), UNLOCKS=ACTIVITY_UNLOCKS,
+                                           UNLOCK_NAME=dict(ACTIVITY_UNLOCK_NAME))
     return SimpleNamespace(
         **parts,
         checklist=SimpleNamespace(read=checklist_read),

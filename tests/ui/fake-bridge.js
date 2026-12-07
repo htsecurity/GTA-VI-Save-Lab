@@ -17,7 +17,7 @@
     focus: { value: focus, stat: focus, max: 3 },
   });
 
-  const CHEATS = Array.from({ length: 61 }, (_, i) => ({
+  const CHEATS = Array.from({ length: 62 }, (_, i) => ({
     id: i.toString(16).padStart(8, '0'),
     name: `Cheat ${i + 1}`,
     unlocked: i < 3,
@@ -68,7 +68,7 @@
         { key: 'lucia', name: 'Lucia', levels: levels(1, 1, 0) },
         { key: 'jason', name: 'Jason', levels: levels(2, 1, 1) }] },
       world: { clock: { hour: 14, minute: 5 }, health: 180, healthMax: 250, armour: 20, armourMax: 100 },
-      cheats: { unlocked: 3, known: 61, completed_trackers: 3, before_ending: false, entries: CHEATS },
+      cheats: { unlocked: 3, known: 62, completed_trackers: 3, before_ending: false, entries: CHEATS },
       money: options.money ?? MONEY,
       completion: COMPLETION,
       stats: { total: STATS.length },
@@ -108,7 +108,7 @@
   };
 
   const methods = {
-    hello: () => ({ version: '1.0.0', engine: '1.36.2', languages: ['en', 'es'] }),
+    hello: () => ({ version: '1.1.0', engine: '1.54.0', languages: ['en', 'es'] }),
     setLanguage: ({ lang }) => { state.language = lang; return {}; },
     open: ({ path }) => {
       state.lastOpen = { path };

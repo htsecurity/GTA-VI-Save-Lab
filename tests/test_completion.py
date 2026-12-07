@@ -333,6 +333,74 @@ class CompletionTest(fake.FakeEngineTest):
                 self.assert_lab_error(message_id,
                                       lambda: core.apply(story, {'completion': {'parts': ['gyms']}}, engine))
 
+    # Engine v1.54.0: activities2 'full' lines raise their own entries in the unlock lists
+
+    def activity_states(self, data):
+        lists = fake.unpack_save(data)[fake.UNLOCKS]
+        return {key & 0xffffffff: state for key, state in zip(lists[fake.IDS]['$data'], lists[fake.STATES]['$data'])}
+
+    def activity_story(self):
+        self.source.write_bytes(fake.activities_fixture())
+        return core.open_story(self.source, self.engine)
+
+    def test_activities_raises_only_the_unlocks_of_its_full_lines(self):
+        story = self.activity_story()
+        before = self.activity_states(story.data)
+        data, _ = core.apply(story, {'completion': {'parts': ['activities2']}}, self.engine)
+        after = self.activity_states(data)
+        ids = fake.ACTIVITY_UNLOCK_IDS
+        raised = {ids['unlock_arcade_game'], ids['unlock_racing_series'], ids['unlock_drone_fee_paid']}
+        self.assertEqual(completion.raisable_unlocks(['activities2'], self.engine), raised)
+        self.assertEqual({key for key in after if after[key] != before[key]}, raised)
+        self.assertEqual({key: after[key] for key in raised}, {key: before[key] | 2 for key in raised})
+        self.assertEqual(after[ids['unlock_race_challenge_trial']], 0)
+
+    def test_activities_combines_with_cheats_and_every_other_part(self):
+        story = self.activity_story()
+        plan = {'completion': {'parts': list(completion.offered_parts(self.engine))}, 'cheats': 'all',
+                'character': {'maxAttributes': True}}
+        data, _ = core.apply(story, plan, self.engine)
+        self.assertEqual(core.read_cheats(data, self.engine)['unlocked'], core.CHEAT_COUNT)
+        self.assertEqual(self.activity_states(data)[fake.ACTIVITY_UNLOCK_IDS['unlock_arcade_game']], 2)
+
+    def test_other_unlock_changes_during_completion_are_still_refused(self):
+        story = self.activity_story()
+        ids = fake.ACTIVITY_UNLOCK_IDS
+
+        def changing(change):
+            def apply(data, edits):
+                result, log = fake.savedit_apply(data, edits)
+                if not edits.get('completion'):
+                    return result, log
+                sections = fake.unpack_save(result)
+                lists = sections[fake.UNLOCKS]
+                change(lists[fake.IDS]['$data'], lists[fake.STATES]['$data'])
+                return fake.pack_save(sections), log
+            return engine_with(savedit={'apply': apply})
+
+        def set_state(name, state):
+            def change(keys, states):
+                states[[key & 0xffffffff for key in keys].index(ids[name])] = state
+            return change
+
+        def drop_last(keys, states):
+            keys.pop()
+            states.pop()
+
+        cases = {
+            'a counter line raised': (['activities2'], set_state('unlock_race_challenge_trial', 2)),
+            'another bit set': (['activities2'], set_state('unlock_arcade_game', 6)),
+            'a full line lowered': (['activities2'], set_state('unlock_racing_series', 0)),
+            'an entry outside the activity lines': (['activities2'],
+                                                    lambda keys, states: states.__setitem__(fake.FLAG + 1, 0)),
+            'an entry removed': (['activities2'], drop_last),
+            'an activity entry raised by another part': (['gyms'], set_state('unlock_arcade_game', 2)),
+        }
+        for case, (parts, change) in cases.items():
+            with self.subTest(case=case):
+                self.assert_lab_error('completion_changed_unlocks',
+                                      lambda: core.apply(story, {'completion': {'parts': parts}}, changing(change)))
+
     # preview_completion
 
     def test_preview_of_a_part_without_a_line_leaves_the_figure(self):

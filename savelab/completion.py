@@ -50,6 +50,19 @@ EVERYTHING = {
 }
 
 
+def raisable_unlocks(parts, engine):
+    """The unlock-list ids (32-bit) a completion edit of these parts may raise. In engine v1.54.0, 'full' on an
+    activities2 line also raises that line's entries in the unlock lists (activities2.UNLOCKS, THE UNLOCK LISTS:
+    state | 2), which is what opens those activities' menus in game. Only the lines Save Lab sends at 'full' count;
+    every other part, and every other entry, must leave the unlock lists as they were."""
+    if 'activities2' not in parts:
+        return frozenset()
+    levels = EVERYTHING['activities2']['level']
+    module = engine.activities2
+    names = {name for name, line in module.UNLOCKS if levels.get(line) == 'full'}
+    return frozenset(key & 0xffffffff for key, name in module.UNLOCK_NAME.items() if name in names)
+
+
 def risk_of(part):
     return 'tested' if part in TESTED_PARTS else 'experimental'
 

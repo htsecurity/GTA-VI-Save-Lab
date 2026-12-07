@@ -5,6 +5,7 @@ Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
 - Upstream: https://github.com/NotHGM/save-garage
 - Tag: `v1.54.0`
 - Commit: `d4b6a4a9bf95450121252d25412ba4b655c681c4`
+- Released: 2026-12-07 (`date-released` in the tag's CITATION.cff)
 - Copied: 2026-12-07, from a verified source tarball of that tag
 - Licence: GNU GPL v3 with the additional terms (section 7) in [NOTICE](NOTICE); see [LICENSE](LICENSE) and
   [CREDITS.md](CREDITS.md). Save Garage includes work by CoreyLyu76 (gta6-save-editor, the money editor in

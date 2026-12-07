@@ -583,6 +583,19 @@ const PROBLEM_SECTIONS = {
   players: { lucia: { profile: null, skills: null }, jason: { profile: null, skills: null } },
 };
 
+test('a cheat table the engine cannot read leaves only Cheats unavailable, and the rest still saves', async ({ page }) => {
+  // Engine v1.54.0: the service reports cheats as unavailable (cheats_layout) and keeps the save open and editable.
+  await openSave(page, { sections: { cheats: { available: false, reason: 'cheats_unavailable' } } });
+  await page.getByRole('tab', { name: 'Cheats' }).click();
+  await expect(page.getByRole('tabpanel')).toContainText('Not available for this save');
+  await expect(page.getByRole('button', { name: 'Unlock all cheats' })).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Characters' }).click();
+  await page.getByRole('checkbox', { name: 'Fill armour' }).check();
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect((await lastSave(page)).plan).toEqual({ character: { fullArmour: true } });
+  await expect(page.getByRole('status')).toContainText('Saved');
+});
+
 test('characters: unreadable attributes and profiles offer no edits, and the rest still saves', async ({ page }) => {
   await openSave(page, { sections: PROBLEM_SECTIONS });
   await page.getByRole('tab', { name: 'Characters' }).click();

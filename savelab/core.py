@@ -33,6 +33,9 @@ SECTION_UNAVAILABLE = completion.SECTION_UNAVAILABLE
 # The Cheats section of a save whose cheat table the engine can't read (challenges.read_cheats reports a problem, such
 # as cheats_layout when Super Jump's unlock ID is missing): only Cheats is unavailable, every other edit still works.
 CHEATS_UNAVAILABLE = 'cheats_unavailable'
+# The autosave's story file as the user opens it: the decrypted file inside the sdimg_sce_sdmemory slot (upstream
+# app.py inner_name). Lower case, compared with the opened file's name case-insensitively.
+AUTOSAVE_STORY_FILE = 'memory.dat'
 
 
 @dataclass(frozen=True)
@@ -333,6 +336,27 @@ def select_cheats(cheats, picks):
     return list(dict.fromkeys(chosen))
 
 
+def raised_unlocks(unlocks, targets, mask):
+    """A copy of parsed unlock lists with the mask bit set on every entry whose (32-bit) id is in targets."""
+    return tuple(
+        (section, tuple((key, state | mask if key & 0xffffffff in targets else state) for key, state in values))
+        for section, values in unlocks
+    )
+
+
+def only_raised(before, after, targets, mask):
+    """True when after holds the same lists, ids and order as before, and every state is as it was except that an
+    entry whose (32-bit) id is in targets may have gained the mask bit (and nothing else)."""
+    if [(section, [key for key, _ in values]) for section, values in before] != \
+            [(section, [key for key, _ in values]) for section, values in after]:
+        return False
+    return all(
+        new == old or (key & 0xffffffff in targets and new == old | mask)
+        for (_, old_values), (_, new_values) in zip(before, after)
+        for (key, old), (_, new) in zip(old_values, new_values)
+    )
+
+
 def apply_world(story, cheats, world, engine):
     result, log = call_engine(engine.savedit.apply, story.data, {'world': world})
     if parse_story(result, engine) != story.unlocks or cheats_or_none(result, engine) != cheats:
@@ -341,7 +365,7 @@ def apply_world(story, cheats, world, engine):
     return result, log
 
 
-def apply_cheats(data, story, cheats, plan, engine):
+def apply_cheats(data, cheats, plan, engine):
     before_ending = plan.get('allowBeforeEnding', False)
     chosen = 'all' if plan['cheats'] == 'all' else select_cheats(cheats, plan['cheats'])
     result, log = call_engine(
@@ -351,11 +375,8 @@ def apply_cheats(data, story, cheats, plan, engine):
     targets = {int(identifier, 16) for identifier in targeted_cheats}
     if before_ending:
         targets.add(int(cheats['storyFlag']['id'], 16))
-    mask = engine.challenges.UNLOCKED
-    expected = tuple(
-        (section, tuple((key, state | mask if key & 0xffffffff in targets else state) for key, state in values))
-        for section, values in story.unlocks
-    )
+    # Compared with the unlocks this step starts from: a completion step may have raised activity entries.
+    expected = raised_unlocks(parse_story(data, engine), targets, engine.challenges.UNLOCKED)
     if parse_story(result, engine) != expected:
         raise LabError('unexpected_unlocks')
     after = read_cheats(result, engine)
@@ -382,9 +403,11 @@ def apply_money(data, story, cheats, plan, engine):
 
 def apply_completion(data, story, cheats, parts, engine, alone=False):
     """Complete whole parts on top of data, check the 100% figure and that unlocks, cheats and balances are untouched,
-    and return (bytes, log). The tested preset skips parts this save can't read and logs them (completion_skipped);
-    when it is the plan's only edit (alone) and no part is left, the plan is refused like one with no edits, rather
-    than writing an unchanged copy."""
+    and return (bytes, log). The one change allowed in the unlock lists is the one engine v1.54.0 makes for activities2
+    lines sent at 'full': their own entries gain the unlocked bit (completion.raisable_unlocks); every other entry, the
+    lists' ids and lengths, and the cheats stay exactly as they were. The tested preset skips parts this save can't
+    read and logs them (completion_skipped); when it is the plan's only edit (alone) and no part is left, the plan is
+    refused like one with no edits, rather than writing an unchanged copy."""
     parts, skipped = completion.resolve_parts(data, parts, engine)
     if not parts:
         if alone:
@@ -392,7 +415,9 @@ def apply_completion(data, story, cheats, parts, engine, alone=False):
         return data, completion.skipped_log(skipped)
     balances = isolated(money.scan_items, data, engine)
     result, log = completion.edit(data, parts, engine)
-    if parse_story(result, engine) != story.unlocks or cheats_or_none(result, engine) != cheats:
+    raisable = completion.raisable_unlocks(parts, engine)
+    if (not only_raised(story.unlocks, parse_story(result, engine), raisable, engine.challenges.UNLOCKED)
+            or cheats_or_none(result, engine) != cheats):
         raise LabError('completion_changed_unlocks')
     completion.verify(data, result, parts, engine)
     if isinstance(balances, list):
@@ -443,7 +468,7 @@ def apply(story, plan, engine):
         if money_check:
             money.verify(money.scan_items(result, engine), *money_check)
     if 'cheats' in plan:
-        result, cheat_log = apply_cheats(result, story, cheats, plan, engine)
+        result, cheat_log = apply_cheats(result, cheats, plan, engine)
         log = [*log, *cheat_log]
         verify_world(result, world, engine)
         if money_check:
@@ -458,11 +483,19 @@ def apply(story, plan, engine):
     return result, log
 
 
+def is_autosave(path, engine):
+    """True for the autosave's story file: memory.dat, the decrypted file inside the autosave's slot, as upstream's app
+    names it (app.py inner_name), or the slot's own name, savedit.AUTOSAVE_FILE (sdimg_sce_sdmemory). Case is
+    ignored."""
+    names = {AUTOSAVE_STORY_FILE, engine.savedit.AUTOSAVE_FILE.casefold()}
+    return path.name.casefold() in names
+
+
 def check_autosave(story, result, engine):
     """The game can't read an autosave longer than savedit.AUTOSAVE_MAX; upstream's app refuses one, and so does Save
-    Lab, for the file the game names sdimg_sce_sdmemory. A manual save slot has no such limit."""
+    Lab, for a file opened as the autosave (is_autosave). A manual save slot has no such limit."""
     limit = engine.savedit.AUTOSAVE_MAX
-    if story.path.name.casefold() == engine.savedit.AUTOSAVE_FILE.casefold() and len(result) > limit:
+    if is_autosave(story.path, engine) and len(result) > limit:
         raise LabError('autosave_too_big', size=len(result), max=limit)
 
 
