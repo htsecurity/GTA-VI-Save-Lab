@@ -180,7 +180,18 @@ def inspect(story, engine, list_cheats=False):
     report['money'] = isolated(money.read_money, data, engine)
     report['completion'] = isolated(completion.read_completion, data, engine)
     report['stats'] = isolated(stats.read_summary, data, engine)
+    report['limits'] = engine_limits(engine)
     return report
+
+
+def engine_limits(engine):
+    """The ranges the engine accepts for the character edits, so the UI checks a value against the same range the
+    plan's validation uses."""
+    return {
+        'profileMin': engine.player.PROFILE_MIN,
+        'profileMax': engine.player.PROFILE_MAX,
+        'healthMax': engine.world.HEALTH_MAX,
+    }
 
 
 def plan_object(value, key, allowed):

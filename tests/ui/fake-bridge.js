@@ -11,11 +11,16 @@
   const capacities = value => Object.fromEntries(
     ['healthmax', 'staminamax', 'meleestaminamax', 'specialabilitymax']
       .map(key => [key, { value, label: key, max: 100, consistent: true }]));
-  const levels = (muscle, cardio, focus) => ({
-    muscle: { value: muscle, stat: muscle, max: 4 },
-    cardio: { value: cardio, stat: cardio, max: 3 },
-    focus: { value: focus, stat: focus, max: 3 },
+  // Like the engine's levels.read: each level with its top (Jason's strength stops at 3) and whether it is above it.
+  const levels = (muscle, cardio, focus, muscleMax = 4) => ({
+    muscle: { value: muscle, stat: muscle, max: muscleMax, stuck: muscle > muscleMax },
+    cardio: { value: cardio, stat: cardio, max: 3, stuck: false },
+    focus: { value: focus, stat: focus, max: 3, stuck: false },
   });
+  // stuckJason: a save Save Lab 1.0 maxed out, Jason's strength above his top level and his body value out of step.
+  const JASON = options.stuckJason
+    ? { levels: levels(4, 3, 3, 3), body: { problems: ['above_top', 'body_value'], needsRepair: true } }
+    : { levels: levels(2, 1, 1, 3), body: { problems: [], needsRepair: false } };
 
   const CHEATS = Array.from({ length: 62 }, (_, i) => ({
     id: i.toString(16).padStart(8, '0'),
@@ -73,13 +78,15 @@
         { key: 'lucia', name: 'Lucia', capacities: capacities(40) },
         { key: 'jason', name: 'Jason', capacities: capacities(55) }] },
       levels: { max: { muscle: 4, cardio: 3, focus: 3 }, problem: null, risk: 'experimental', characters: [
-        { key: 'lucia', name: 'Lucia', levels: levels(1, 1, 0) },
-        { key: 'jason', name: 'Jason', levels: levels(2, 1, 1) }] },
+        { key: 'lucia', name: 'Lucia', levels: levels(1, 1, 0), body: { problems: [], needsRepair: false } },
+        { key: 'jason', name: 'Jason', ...JASON }],
+      repair: options.stuckJason ? { jason: { muscle: 3, body: 1 } } : null },
       world: { clock: { hour: 14, minute: 5 }, health: 180, healthMax: 250, armour: 20, armourMax: 100 },
       cheats: { unlocked: 3, known: 62, completed_trackers: 3, before_ending: false, entries: CHEATS },
       money: options.money ?? MONEY,
       completion: COMPLETION,
       stats: { total: STATS.length },
+      limits: { profileMin: -100, profileMax: 4, healthMax: 250 },
     };
     for (const key of options.unavailable || []) base[key] = { available: false, reason: 'reader_failed' };
     // sections: whole report sections replaced as given, e.g. the engine's own problem-shaped readers.

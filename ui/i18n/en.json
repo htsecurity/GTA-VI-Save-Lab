@@ -105,6 +105,7 @@
   "level.cardio": "Cardio",
   "level.focus": "Focus",
   "value.of": "{value}/{max}",
+  "characters.stuckWarning": "This character's strength or body value is out of step (set by Save Lab 1.0 or another editor). Max out attributes in this version sets it back within the game's top level and repairs the body value. Experimental: not tested on a PS5 yet.",
   "characters.edits": "Edits",
   "characters.maxAttributes": "Max out attributes for both",
   "characters.maxAttributesHint": "Fills the four capacity bars (tested on their own), and raises levels, skills and the special meter.",

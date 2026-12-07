@@ -258,6 +258,38 @@ test('characters: profile preset, health and armour', async ({ page }) => {
   });
 });
 
+test('stuck strength shows the repair warning', async ({ page }) => {
+  const warning = /^This character's strength or body value is out of step/;
+  await openSave(page);
+  await page.getByRole('tab', { name: 'Characters' }).click();
+  await expect(page.getByText(warning)).toHaveCount(0);
+  await openSave(page, { stuckJason: true });
+  await page.getByRole('tab', { name: 'Characters' }).click();
+  const jason = page.getByRole('region', { name: 'Jason' });
+  await expect(jason.getByText(warning)).toHaveText("This character's strength or body value is out of step (set by "
+    + 'Save Lab 1.0 or another editor). Max out attributes in this version sets it back within the game\'s top level '
+    + 'and repairs the body value. Experimental: not tested on a PS5 yet.');
+  await expect(page.getByText(warning)).toHaveCount(1);
+  // The real value, above the top level, is shown as it is.
+  await expect(jason.locator('.meter', { hasText: 'Strength' }).locator('.meter-value')).toHaveText('4/3');
+  await page.getByRole('checkbox', { name: 'Max out attributes for both' }).check();
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect((await lastSave(page)).plan).toEqual({ character: { maxAttributes: true } });
+  await page.getByLabel('Language').selectOption('es');
+  await expect(page.getByText('La fuerza o el valor corporal de este personaje están descuadrados (los cambió Save Lab '
+    + '1.0 u otro editor). Maximizar atributos en esta versión los devuelve al nivel máximo del juego y repara el valor '
+    + 'corporal. Experimental: aún no se ha probado en una PS5.')).toBeVisible();
+});
+
+test('characters: the profile range comes from the engine limits', async ({ page }) => {
+  await openSave(page);
+  await page.getByRole('tab', { name: 'Characters' }).click();
+  await expect(page.getByText('A temperament score from -100 to 4.')).toBeVisible();
+  await page.getByRole('spinbutton', { name: 'Criminal profile: Jason' }).fill('4');
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect((await lastSave(page)).plan).toEqual({ character: { profiles: { jason: 4 } } });
+});
+
 test('completion: tested parts preview now and after', async ({ page }) => {
   await openSave(page);
   await page.getByRole('tab', { name: 'Completion' }).click();

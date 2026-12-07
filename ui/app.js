@@ -11,8 +11,10 @@
   const PLAYERS = ['lucia', 'jason'];
   const CAPACITIES = ['healthmax', 'staminamax', 'meleestaminamax', 'specialabilitymax'];
   const LEVELS = ['muscle', 'cardio', 'focus'];
-  const PROFILE = { min: -100, max: 0.25, clean: 0 };
-  const HEALTH_MAX = 250;
+  // Clean (Professional baseline). The profile and health ranges are the engine's, from the report's limits.
+  const PROFILE_CLEAN = 0;
+  // The engine's body value problems that the Max out attributes write repairs (levels.read body.problems).
+  const BODY_REPAIRED = ['above_top', 'body_value'];
   const STATS_PAGE = 100;
   const SEARCH_DELAY = 200;
   const OPEN_ERRORS = new Set(['jsav_required', 'invalid_sections', 'section_overlaps', 'duplicate_section',
@@ -384,7 +386,7 @@
     if (!isUnavailable(r.money)) facts.append(fact(t('overview.balances'), num(r.money.items.length)));
     if (!isUnavailable(r.world)) {
       facts.append(fact(t('overview.health'), t('overview.healthValue', {
-        value: num(r.world.health, 1), max: num(r.world.healthMax ?? HEALTH_MAX) })));
+        value: num(r.world.health, 1), max: num(r.limits.healthMax) })));
     }
     const file = h('dl', { class: 'facts facts-file' },
       fact(t('file.size'), t('bytes', { value: num(state.file.bytes ?? r.bytes) })),
@@ -631,7 +633,8 @@
     const r = state.report;
     const rows = [];
     const caps = isUnavailable(r.capacities) ? null : r.capacities.characters?.find(c => c.key === who)?.capacities;
-    const levels = isUnavailable(r.levels) ? null : r.levels.characters?.find(c => c.key === who)?.levels;
+    const reading = isUnavailable(r.levels) ? null : r.levels.characters?.find(c => c.key === who);
+    const levels = reading?.levels;
     const player = isUnavailable(r.players) ? null : r.players[who];
     rows.push(h('h4', {}, t('characters.capacities')));
     if (caps) {
@@ -647,12 +650,19 @@
         if (levels[key]) rows.push(meter(t(`level.${key}`), levels[key].value, levels[key].max));
       }
     } else rows.push(h('p', { class: 'small muted' }, t('unavailable')));
+    if (outOfStep(reading)) rows.push(h('p', { class: 'small field-warn' }, t('characters.stuckWarning')));
     const skills = player?.skills;
     const dl = h('dl', { class: 'facts facts-tight' },
       fact(t('characters.skills'), skills?.length ? num(Math.min(...skills)) : '—'),
       fact(t('characters.profileNow'), player && player.profile !== null ? num(player.profile, 2) : '—'));
     return h('section', { class: 'card', 'aria-label': playerName(who) },
       h('h3', {}, playerName(who)), dl, ...rows);
+  }
+
+  // A strength above the character's top level (Save Lab 1.0 wrote Jason's as 4), or a body value out of step with it.
+  function outOfStep(reading) {
+    return Object.values(reading?.levels || {}).some(level => level?.stuck === true)
+      || (reading?.body?.problems || []).some(problem => BODY_REPAIRED.includes(problem));
   }
 
   function meter(label, value, max) {
@@ -694,6 +704,7 @@
     const r = state.report;
     const e = state.edits;
     const head = panelHead(t('characters.title'));
+    const profile = { min: r.limits.profileMin, max: r.limits.profileMax };
     const cards = h('div', { class: 'cards' }, ...PLAYERS.map(characterCard));
     const edits = [];
     if (!maxAttributesReadable(r)) e.maxAttributes = false;
@@ -716,8 +727,8 @@
         const field = numberField({
           id: `profile:${who}`, label: t('characters.profileLabel', { who: playerName(who) }),
           value: who in e.profiles ? e.profiles[who] : (now === null || now === undefined ? '' : Number(now.toFixed(2))),
-          min: PROFILE.min, max: PROFILE.max, step: 'any',
-          error: t('characters.profileRange', { min: num(PROFILE.min), max: num(PROFILE.max, 2) }),
+          min: profile.min, max: profile.max, step: 'any',
+          error: t('characters.profileRange', { min: num(profile.min), max: num(profile.max, 2) }),
           onvalue: v => {
             if (v === null || (now !== null && now !== undefined && Math.fround(v) === Math.fround(now))) delete e.profiles[who];
             else e.profiles[who] = v;
@@ -726,7 +737,7 @@
         const preset = h('button', { class: 'button button-small', type: 'button',
           'aria-label': t('characters.presetLabel', { who: playerName(who) }), onclick: () => {
             const input = field.querySelector('input');
-            input.value = String(PROFILE.clean);
+            input.value = String(PROFILE_CLEAN);
             input.dispatchEvent(new Event('input'));
           } }, t('characters.preset'));
         return h('div', { class: 'profile-field' },
@@ -735,12 +746,12 @@
             ? h('span', { class: 'small muted' }, t('characters.profileNowValue', { value: num(now, 2) })) : null);
       }));
     edits.push(editRow('profiles', t('characters.profile'),
-      t('characters.profileHint', { min: num(PROFILE.min), max: num(PROFILE.max, 2) }), profileFields));
+      t('characters.profileHint', { min: num(profile.min), max: num(profile.max, 2) }), profileFields));
     if (isUnavailable(r.world)) {
       edits.push(editRow('health', t('characters.health'), null, unavailable()));
       edits.push(editRow('fullArmour', t('characters.armour'), null, unavailable()));
     } else {
-      const max = r.world.healthMax ?? HEALTH_MAX;
+      const max = r.limits.healthMax;
       edits.push(editRow('health', t('characters.health'),
         t('characters.healthHint', { max: num(max), value: num(r.world.health, 1) }),
         numberField({ id: 'health', label: t('characters.health'), value: e.health ?? '', min: 1, max, step: 'any',

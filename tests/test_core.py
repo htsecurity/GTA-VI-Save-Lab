@@ -193,6 +193,33 @@ class EngineV154Test(fake.FakeEngineTest):
         self.assertEqual(sent[0]['world']['levels'], {'lucia': {'muscle': 4, 'cardio': 3, 'focus': 3},
                                                       'jason': {'muscle': 3, 'cardio': 3, 'focus': 3}})
 
+    def test_inspect_reports_engine_limits(self):
+        report = core.inspect(core.open_story(self.source, self.engine), self.engine)
+        self.assertEqual(report['limits'], {'profileMin': self.engine.player.PROFILE_MIN,
+                                            'profileMax': self.engine.player.PROFILE_MAX,
+                                            'healthMax': self.engine.world.HEALTH_MAX})
+
+    def test_stuck_jason_is_reported_and_repaired(self):
+        # A save Save Lab 1.0 maxed out: Jason's strength at 4, above his top level (3). The fake engine refuses to
+        # write that, so the save is built directly.
+        sections = fake.unpack_save(fake.fixture())
+        sections[fake.STATS]['levels'] = {'lucia': dict(fake.LEVEL_MAX), 'jason': dict(fake.LEVEL_MAX)}
+        self.source.write_bytes(fake.pack_save(sections))
+        story = core.open_story(self.source, self.engine)
+        report = core.inspect(story, self.engine)
+        jason = next(c for c in report['levels']['characters'] if c['key'] == 'jason')
+        self.assertEqual(jason['levels']['muscle'], {'value': 4, 'stat': 4, 'max': 3, 'stuck': True})
+        self.assertIn('above_top', jason['body']['problems'])
+        self.assertIsNotNone(report['levels']['repair'])
+
+        result, _ = core.apply(story, {'character': {'maxAttributes': True}}, self.engine)
+        after = fake.levels_read(result)
+        levels = {c['key']: {a: x['value'] for a, x in c['levels'].items()} for c in after['characters']}
+        self.assertEqual(levels, fake.CHAR_MAX)
+        self.assertTrue(all(not x['stuck'] for c in after['characters'] for x in c['levels'].values()))
+        self.assertEqual([c['body']['problems'] for c in after['characters']], [[], []])
+        self.assertIsNone(after['repair'])
+
     def armour_engine(self):
         self.source.write_bytes(fake.armour_fixture())
         self.engine.savedit.apply = partial(fake.savedit_apply, world_apply=fake.armour_apply)

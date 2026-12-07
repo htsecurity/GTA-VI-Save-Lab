@@ -29,7 +29,10 @@ MESSAGES = {
     'help_full_armour': ('llena el blindaje y añade el chaleco que cada personaje ya tenga (va al inventario)',
                          'refill armour and add the vest each character already owns (it goes into the inventory)'),
     'help_before_ending': ('activa la bandera anterior al final', 'enable post-story features before the ending'),
-    'help_max_attributes': ('maximiza capacidades, niveles y habilidades', 'max out capacities, levels and skills'),
+    'help_max_attributes': ('maximiza capacidades, niveles y habilidades; también devuelve al nivel máximo del juego '
+                            'una fuerza que lo supera y repara el valor corporal (experimental)',
+                            'max out capacities, levels and skills; also sets a strength above the game\'s top level '
+                            'back to it and repairs the body value (experimental)'),
     'help_lucia_profile': ('puntuación del perfil criminal de Lucía', 'Lucía’s criminal profile score'),
     'help_jason_profile': ('puntuación del perfil criminal de Jason', 'Jason’s criminal profile score'),
     'help_health': ('salud actual de quien protagoniza el guardado', 'current health of the active character'),

@@ -84,6 +84,16 @@ class CLILanguageTest(unittest.TestCase):
                 result = self.invoke('--lang', language, '--help')
                 self.assertIn(text, ' '.join(result.stdout.split()))
 
+    def test_max_attributes_help_mentions_the_repair(self):
+        for language, text in (
+            ('en', 'sets a strength above the game\'s top level back to it and repairs the body value'),
+            ('es', 'devuelve al nivel máximo del juego una fuerza que lo supera y repara el valor corporal'),
+        ):
+            with self.subTest(language=language):
+                result = self.invoke('edit', '--lang', language, '--help')
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(text, ' '.join(result.stdout.split()))
+
     def test_required_argument_errors_use_selected_language(self):
         for language, text in (('en', 'arguments are required'), ('es', 'argumentos son obligatorios')):
             with self.subTest(language=language):

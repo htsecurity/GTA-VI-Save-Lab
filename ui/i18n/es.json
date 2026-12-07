@@ -105,6 +105,7 @@
   "level.cardio": "Cardio",
   "level.focus": "Concentración",
   "value.of": "{value}/{max}",
+  "characters.stuckWarning": "La fuerza o el valor corporal de este personaje están descuadrados (los cambió Save Lab 1.0 u otro editor). Maximizar atributos en esta versión los devuelve al nivel máximo del juego y repara el valor corporal. Experimental: aún no se ha probado en una PS5.",
   "characters.edits": "Cambios",
   "characters.maxAttributes": "Maximizar atributos de los dos",
   "characters.maxAttributesHint": "Llena las cuatro barras de capacidad (probadas por separado) y sube niveles, habilidades y el medidor especial.",
