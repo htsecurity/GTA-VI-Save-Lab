@@ -112,7 +112,7 @@
   "characters.healthHint": "Current health of the active character, from 1 to {max}. Now {value}.",
   "characters.healthRange": "Enter a number from 1 to {max}.",
   "characters.armour": "Fill armour",
-  "characters.armourHint": "Refills armour and puts on a vest each character already owns. Now {value} of {max}.",
+  "characters.armourHint": "Refills armour and adds the vest each character already owns. The vest goes into the inventory: if it isn't on, wear it from the wardrobe. Now {value} of {max}.",
   "completion.title": "100% completion",
   "completion.now": "Now",
   "completion.after": "After",

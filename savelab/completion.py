@@ -4,8 +4,8 @@ A plan asks for whole parts, ``{"parts": [part, ...]}`` or ``{"parts": "tested"}
 tested part this save can read: apply skips the others and logs each one as ``completion_skipped``, so an early-story
 save can still use it (a plan with nothing else to do and no readable tested part is refused as ``no_edits``); a part
 named in a list must be readable or the plan is refused. Each part is sent to the engine
-with the "everything" choice Save Garage 1.36.2's own Completion tab sends for it (ui/app.js, ``pickEverything`` with
-experiments off): no part that Save Garage only offers as an experiment within a part (Bret's decks, book swaps,
+with the "everything" choice Save Garage 1.54.0's own Completion tab sends for it (ui/app.js, ``pickEverything`` with
+experiments off; Save Lab sends every line of a part, done or not): no part that Save Garage only offers as an experiment within a part (Bret's decks, book swaps,
 magazine styles, cocaine flamingos, unverified compendium vehicles) is included.
 """
 
@@ -18,7 +18,8 @@ from savelab.errors import LabError, call_engine, short_cause
 # A part the engine can't read on this save is reported, and skipped by the tested preset, with this reason.
 SECTION_UNAVAILABLE = 'section_unavailable'
 # Confirmed on a PS5 in Save Garage 1.36.2's notes (gyms, discovery, meditation and fencing); every other part is
-# experimental until the owner sees it work in game.
+# experimental until the owner sees it work in game. With engine 1.54.0 these four parts still write the same section
+# bytes as 1.36.2 did on every save probed (only the file's trailing padding differs, which upstream changed on purpose).
 TESTED_PARTS = frozenset({'gyms', 'discovery', 'activities', 'fencing'})
 PLAN_KEYS = ('parts',)
 TESTED = 'tested'
@@ -28,6 +29,7 @@ PART_MODULES = {'vehicles': 'vehicles_compendium', 'collectibles': 'collectibles
 FIGURE_TOLERANCE = 2e-6
 
 ACTIVITY_LINES = ('videogames', 'races', 'racechallenges', 'shootingranges', 'pool', 'minigolf', 'drones')
+ACTIVITY_FULL = frozenset({'videogames', 'races', 'shootingranges', 'drones'})
 # ui/app.js FEAT_ALL, pickRob, pickColl, pickAct and pickComp, as pickEverything calls them with experiments off.
 EVERYTHING = {
     'compendium': {'groups': ['animals', 'weapons']},
@@ -38,9 +40,9 @@ EVERYTHING = {
     'robberies': {'lines': ['bankjobs', 'paydayloans', 'smashngrabs', 'stickups', 'vaults', 'convenience'],
                   'vaults': 'large'},
     'fencing': {'lines': ['narcotics', 'jewelry', 'markedbills', 'vehicles'], 'character': 'lucia'},
-    # 'full' only for the line the engine marks verified, 'counter' for the inferred ones (pickAct).
+    # 'full' for the lines the v1.54.0 engine marks verified, 'counter' for the inferred ones (pickAct).
     'activities2': {'lines': list(ACTIVITY_LINES),
-                    'level': {line: 'full' if line == 'videogames' else 'counter' for line in ACTIVITY_LINES},
+                    'level': {line: 'full' if line in ACTIVITY_FULL else 'counter' for line in ACTIVITY_LINES},
                     'unverified_ok': False},
     'hoops': {'hoops': 'all', 'scored': True, 'county_counters': 'update'},
     'vehicles': {'count': 'min'},
@@ -53,12 +55,12 @@ def risk_of(part):
 
 
 def part_problem(data, part, engine):
-    """None when the engine can read this part of the save, otherwise a short cause; a reader that fails makes only
-    this part unavailable."""
-    reader = getattr(engine, PART_MODULES.get(part, part)).read
+    """None when the engine can read this part of the save, otherwise a short cause; a reader that fails, or a part
+    whose module the engine namespace doesn't have, makes only this part unavailable."""
     try:
+        reader = getattr(engine, PART_MODULES.get(part, part)).read
         call_engine(reader, data)
-    except LabError as error:
+    except (LabError, AttributeError) as error:
         return short_cause(error)
     return None
 
@@ -80,18 +82,30 @@ def stored_figure(overall):
     return overall['computed'] if overall.get('stored') is None else overall['stored']
 
 
+def read_checklist(data, engine):
+    """The engine's 100% checklist for every part (parts=None), without its item cross-check (items=False), which
+    reads every part's inventory items and is not part of the figure."""
+    return call_engine(engine.checklist.read, data, None, False)
+
+
 def figure(data, engine):
-    return stored_figure(call_engine(engine.checklist.read, data)['overall'])
+    return stored_figure(read_checklist(data, engine)['overall'])
+
+
+def offered_parts(engine):
+    """The engine's Completion parts Save Lab has an "everything" choice for, in the engine's order. Parts a newer
+    engine adds (v1.54.0: tasks, gangs, sidemissions) are left out until Save Lab offers them."""
+    return [part for part in engine.savedit.COMPLETION_PARTS if part in EVERYTHING]
 
 
 def read_completion(data, engine):
     """{'now': float, 'lines': [{key, label, value, of, percent}], 'parts': [{key, risk, available, detail?}]}."""
-    checklist = call_engine(engine.checklist.read, data)
+    checklist = read_checklist(data, engine)
     return {
         'now': stored_figure(checklist['overall']),
         'lines': [{key: line.get(key) for key in ('key', 'label', 'value', 'of', 'percent')}
                   for line in checklist['lines']],
-        'parts': [part_status(data, part, engine) for part in engine.savedit.COMPLETION_PARTS],
+        'parts': [part_status(data, part, engine) for part in offered_parts(engine)],
     }
 
 
@@ -142,13 +156,14 @@ def edit(data, parts, engine):
 
 
 def verify(before, after, parts, engine):
-    """Every part reads back as complete: applying it again changes nothing (true of each part in the 1.36.2 engine).
+    """Every part reads back as complete: applying it again changes nothing (true of each part in the 1.36.2 engine,
+    and checked on real saves for the 1.54.0 one).
     The figure the game will show is in step with its lines and has not gone down."""
     again, _ = edit(after, parts, engine)
     if again != after:
         raise LabError('completion_verification')
     old = figure(before, engine)
-    overall = call_engine(engine.checklist.read, after)['overall']
+    overall = read_checklist(after, engine)['overall']
     stored, computed = overall.get('stored'), overall.get('computed')
     if (stored is None or computed is None or not math.isfinite(stored)
             or abs(stored - computed) > FIGURE_TOLERANCE or stored < old - FIGURE_TOLERANCE):

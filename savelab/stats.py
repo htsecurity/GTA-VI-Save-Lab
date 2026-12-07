@@ -57,6 +57,20 @@ def snapshot(data, engine):
     return by_key(read_rows(data, engine)[0])
 
 
+def protected_bases(tables, engine):
+    """The base indexes of this save's money rows, found by name in its base table as the engine finds them
+    (savedit.money_bases), so Save Lab protects exactly the rows the engine refuses to edit."""
+    return call_engine(engine.savedit.money_bases, tables['base'])
+
+
+def money_bases(data, engine):
+    return protected_bases(read_rows(data, engine)[1], engine)
+
+
+def is_protected(row, bases, engine):
+    return engine.savedit.is_protected(row['group'], row['base'], bases)
+
+
 def pretty(label):
     """The game's upper-case wording as a sentence, with the characters' names capitalised (ui/app.js pretty)."""
     text = label[:1] + label[1:].lower()
@@ -105,9 +119,10 @@ def listed_rows(data, engine):
     """Every editable row, sorted like Save Garage's browser: rows the game shows first, then named, then by label."""
     groups, tables = read_rows(data, engine)
     labeller = Labeller(tables, engine)
+    bases = protected_bases(tables, engine)
     rows = []
     for key, row in by_key(groups).items():
-        if engine.savedit.is_protected(row['group'], row['base']):
+        if is_protected(row, bases, engine):
             continue
         game = labeller.game_label(row)
         label = game or labeller.name(row)
@@ -136,8 +151,9 @@ def list_stats(data, engine, query='', offset=0, limit=DEFAULT_LIMIT):
 
 def read_summary(data, engine):
     """What inspect reports: {'total': the number of editable stat rows}, counted without labelling them."""
-    groups, _ = read_rows(data, engine)
-    return {'total': sum(not engine.savedit.is_protected(row['group'], row['base']) for row in by_key(groups).values())}
+    groups, tables = read_rows(data, engine)
+    bases = protected_bases(tables, engine)
+    return {'total': sum(not is_protected(row, bases, engine) for row in by_key(groups).values())}
 
 
 def whole(limit):
@@ -188,16 +204,17 @@ def check_plan(entries, engine):
     return valid
 
 
-def build_changes(rows, entries, engine):
+def build_changes(rows, entries, engine, bases):
     """Engine changes for savedit.apply's 'stats' list, and the value each changed key must read back as. A row sent
-    with its current value is left out of both, as the engine leaves it out of its edits."""
+    with its current value is left out of both, as the engine leaves it out of its edits. bases are the save's money
+    bases (money_bases): those rows are refused."""
     changes = []
     targets = {}
     for entry in entries:
         row = rows.get(entry['key'])
         if row is None:
             raise LabError('unknown_stat', key=entry['key'])
-        if engine.savedit.is_protected(row['group'], row['base']):
+        if is_protected(row, bases, engine):
             raise LabError('stat_protected', key=entry['key'])
         if same(kind_of(row['type']), entry['value'], row['value']):
             continue  # the engine skips a row sent with its current value, and may still move it as a total

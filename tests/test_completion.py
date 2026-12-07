@@ -31,7 +31,8 @@ def engine_with(**modules):
     return engine
 
 
-# Decision 1: 'robberies' is an experimental part in savedit.COMPLETION_PARTS ('gangs' is not a part).
+# Decision 1: 'robberies' is an experimental part in savedit.COMPLETION_PARTS ('gangs' is a v1.54.0 engine part
+# Save Lab does not offer).
 ENGINE_WITH_BROKEN_ROBBERIES = engine_with(robberies={'read': broken})
 # An early-story save where the engine can't read two of the tested parts yet.
 ENGINE_WITH_BROKEN_GYMS_AND_FENCING = engine_with(gyms={'read': broken}, fencing={'read': broken})
@@ -82,7 +83,7 @@ class CompletionTest(fake.FakeEngineTest):
     def test_read_completion_lists_lines_and_every_part_with_its_risk(self):
         report = completion.read_completion(self.story.data, ENGINE)
         self.assertEqual(report['now'], fake.START_OVERALL)
-        self.assertEqual([p['key'] for p in report['parts']], list(fake.COMPLETION_PARTS))
+        self.assertEqual([p['key'] for p in report['parts']], list(fake.OFFERED_PARTS))
         self.assertTrue(all(p['available'] for p in report['parts']))
         risks = {p['key']: p['risk'] for p in report['parts']}
         self.assertEqual({k for k, v in risks.items() if v == 'tested'}, {'gyms', 'discovery', 'activities', 'fencing'})
@@ -92,8 +93,41 @@ class CompletionTest(fake.FakeEngineTest):
     def test_tested_parts_are_the_ones_confirmed_at_1_36_2(self):
         self.assertEqual(completion.TESTED_PARTS, frozenset({'gyms', 'discovery', 'activities', 'fencing'}))
 
-    def test_every_engine_part_has_an_everything_choice(self):
-        self.assertEqual(set(completion.EVERYTHING), set(fake.COMPLETION_PARTS))
+    def test_every_offered_part_has_an_everything_choice(self):
+        self.assertEqual(set(completion.EVERYTHING), set(fake.OFFERED_PARTS))
+
+    def test_new_engine_parts_are_not_offered(self):
+        self.assertEqual(set(fake.NEW_PARTS) & set(completion.EVERYTHING), set())
+        for part in fake.NEW_PARTS:
+            self.assertIn(part, self.engine.savedit.COMPLETION_PARTS)
+            self.assertFalse(hasattr(self.engine, part))
+        report = core.inspect(self.story, self.engine)
+        self.assertEqual([p['key'] for p in report['completion']['parts']], list(fake.OFFERED_PARTS))
+        self.assertEqual({p['key'] for p in report['completion']['parts']}, set(completion.EVERYTHING))
+        self.assertEqual(len(report['completion']['parts']), 11)
+        self.assert_lab_error('unknown_completion_part',
+                              lambda: core.validate_plan({'completion': {'parts': ['sidemissions']}}, ENGINE))
+
+    def test_a_part_module_missing_from_the_engine_is_unavailable_not_fatal(self):
+        engine = fake.make_engine()
+        del engine.robberies
+        report = core.inspect(self.story, engine)
+        parts = {p['key']: p for p in report['completion']['parts']}
+        self.assertFalse(parts['robberies']['available'])
+        self.assertIn('AttributeError', parts['robberies']['detail'])
+        self.assertTrue(parts['gyms']['available'])
+
+    def test_checklist_is_read_without_its_item_check(self):
+        calls = []
+
+        def read(*args):
+            calls.append(args[1:])
+            return fake.checklist_read(*args)
+        engine = engine_with(checklist={'read': read})
+        completion.read_completion(self.story.data, engine)
+        core.apply(self.story, {'completion': {'parts': ['activities']}}, engine)
+        self.assertTrue(calls)
+        self.assertEqual(set(calls), {(None, False)})
 
     # validate_plan
 
@@ -135,7 +169,7 @@ class CompletionTest(fake.FakeEngineTest):
     # apply
 
     def test_apply_sends_each_part_the_everything_choice(self):
-        parts = list(fake.COMPLETION_PARTS)
+        parts = list(fake.OFFERED_PARTS)
         data, log = core.apply(self.story, {'completion': {'parts': parts}}, self.engine)
         self.assertEqual(self.choices(data), {part: completion.EVERYTHING[part] for part in parts})
         self.assertEqual(len(log), len(parts))
@@ -149,6 +183,10 @@ class CompletionTest(fake.FakeEngineTest):
                          {'lines': ['narcotics', 'jewelry', 'markedbills', 'vehicles'], 'character': 'lucia'})
         self.assertNotIn('bret', completion.EVERYTHING['activities2']['lines'])
         self.assertFalse(completion.EVERYTHING['activities2']['unverified_ok'])
+        # v1.54.0 pickAct: 'full' where the engine marks the line verified, 'counter' for the inferred ones.
+        self.assertEqual(completion.EVERYTHING['activities2']['level'], {
+            'videogames': 'full', 'races': 'full', 'racechallenges': 'counter', 'shootingranges': 'full',
+            'pool': 'counter', 'minigolf': 'counter', 'drones': 'full'})
         self.assertNotIn('experimental', completion.EVERYTHING['collectibles'])
 
     def test_apply_does_not_share_choice_objects_with_the_engine(self):
@@ -278,7 +316,7 @@ class CompletionTest(fake.FakeEngineTest):
         def unlocks(data, edits):
             result, log = fake.savedit_apply(data, edits)
             sections = fake.unpack_save(result)
-            sections[fake.UNLOCKS][fake.STATES]['$data'][62] = 0
+            sections[fake.UNLOCKS][fake.STATES]['$data'][fake.FLAG + 1] = 0
             return fake.pack_save(sections), log
 
         def balances(data, edits):

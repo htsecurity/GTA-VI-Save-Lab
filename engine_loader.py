@@ -14,13 +14,14 @@ from types import SimpleNamespace
 from lab_messages import LabError
 
 
-ENGINE_VERSION = '1.36.2'
+ENGINE_VERSION = '1.54.0'
 COMPLETION_MODULES = (
     'activities', 'activities2', 'collectibles2', 'compendium', 'discovery', 'fencing', 'gyms', 'hoops', 'robberies',
     'vehicles_compendium',
 )
 MAIN_MODULES = (
-    'challenges', 'checklist', 'featurelib', 'growth', 'levels', 'money', 'player', 'savedit', 'statnames', 'world',
+    'challenges', 'checklist', 'featurelib', 'growth', 'levels', 'money', 'outfits', 'player', 'savedit', 'statnames',
+    'world',
     *COMPLETION_MODULES,
 )
 LOCK = Path(__file__).with_name('engine-sha256.json')

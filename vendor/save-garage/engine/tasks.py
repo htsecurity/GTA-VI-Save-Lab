@@ -1,7 +1,8 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
-"""Optional tasks: the 100% checklist line 'OPTIONAL TASKS COMPLETED x / 100' (Save Garage feature module, READ-ONLY).
+"""Optional tasks: the 100% checklist line 'OPTIONAL TASKS COMPLETED x / 100' (Save Garage feature module; apply() is a COUNTER-ONLY experiment).
 
-There is deliberately no apply(): completing optional tasks by editing the save is not offered (see WHY NOT EDITABLE).
+Completing optional tasks for real (their records) is not offered (see WHY NOT EDITABLE); apply() at the end only sets the
+counter and the percentage, as the 100% saves show.
 read() shows what is done and what the save can say about what is missing, so the tasks can be played.
 
 WHERE THE LINE LIVES
@@ -13,10 +14,10 @@ WHERE THE LINE LIVES
     91e56ead -> 'Slam Dunk'), so titled ids are named exactly; 57 of the 95 optional ids have no title in our text dump.
   * Percentage: totalprogressmade.optionaltasks = min(100, f32(f32(f32(counter / 100) * 0.99) * 100)) (percent_for
     here; round 16). It reproduces all 15 game-written values of this row, and of the story row with type 1 + type 3
-    records; checklist.percent_for's float32(counter * 0.99) misses 2 of 15 by one float32 step (A3 57.419998). The
-    game rebuilds it from the counter when it saves (B7a: one type-2 record, counter 0, percentage 0.0). Weight 6 in
-    the 100% figure (GTABase publishes the same weights: story 50, optional 6, gangs 3, robberies and fencing 2, the
-    rest 1).
+    records; checklist.percent_for uses it too since 1.37.0 (its float32(counter * 0.99) before missed A3 57.419998 by
+    one float32 step). The game rebuilds it from the counter when it saves (B7a: one type-2 record, counter 0,
+    percentage 0.0). Weight 6 in the 100% figure (GTABase publishes the same weights: story 50, optional 6, gangs 3,
+    robberies and fencing 2, the rest 1).
   * Every completion is worth 0.99 and the cap is applied at the end (the story row is 100.0 with 103 records), so
     100 tasks give 99.0, 101 give 99.99 and 102 give 100.0 (THRESHOLD). The guides never mention it because the pool
     is far larger than 100 (below), so a 100% player passes 102 without noticing.
@@ -355,3 +356,34 @@ def read(b):
                       'sideMissions: side missions whose content id is known before they are played (likely).',
                       'notPassed: missions with stats rows that were never passed; countsAs says what the guides make of them. '
                       'strandDone gives the types of the missions already done in the same strand.']}
+
+
+def apply(b, choice=None):
+    """COUNTER-ONLY, EXPERIMENTAL: choice = {'counter_only': True} raises sidetaskscompleted/story000 to THRESHOLD (102) and
+    totalprogressmade.optionaltasks to 100, then recomputes the overall figure. -> (new bytes, log).
+
+    No record is written: the line reads 100 / 100 and the 6 points count, but the tasks are not done (nothing is given,
+    the ambient objectives stay open), read() reports the counter as ahead of the records, and the game sets the counter
+    back to the number of records when the next task completes. This is what the 100% saves show (counters set with no
+    item state behind them, kept by the game through later saves), and the same edit the 25 Nov PS5 test made (97).
+    Needs choice['counter_only'] = True, otherwise FeatureError('counter_only_required'). A counter already at
+    THRESHOLD or above is left alone."""
+    choice = choice or {}
+    if choice.get('counter_only') is not True:
+        raise fl.FeatureError('counter_only_required')
+    s = fl.Save(b)
+    st = fl.Stats(s.text(fl.STATS))
+    cur = st.value(*COUNTER)
+    if cur is None or st.value(*PCT) is None:
+        raise fl.FeatureError('layout_changed')
+    if cur < THRESHOLD:
+        st.set(COUNTER[0], COUNTER[1], THRESHOLD, 'Optional tasks completed (counter only)')
+    st.set(PCT[0], PCT[1], percent_for(max(cur, THRESHOLD)), 'Optional tasks, part of 100% completion')
+    if checklist.refresh_overall(st) is None:
+        raise fl.FeatureError('layout_changed')
+    txt, log = st.apply()
+    if not log:
+        return b, []
+    s.set_text(fl.STATS, txt)
+    return s.build(), log + [{'what': 'counter_only', 'note': 'no task record written; the game resets the counter to the number '
+                                                              'of records when the next task completes'}]

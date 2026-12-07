@@ -48,6 +48,35 @@ class StatsTest(fake.FakeEngineTest):
 
     # The brief's tests
 
+    def test_protection_uses_bases_by_name(self):
+        """Like savedit._apply_stats, the money rows are the ones this save's base table names (money_bases), not the
+        default indexes: here the save names 'kills' as its money base, so its money-group row is protected and the
+        default one ('checking') is not."""
+        rows = (*fake.STAT_ROWS, (fake.MONEY_GROUP, 'kills', '', 1, 5))
+        story = core.open_story(self.write(fake.stats_fixture(rows)), self.engine)
+        kills = list(fake.BASE_HASHES).index('kills')
+        self.assertNotIn(kills, fake.PROTECTED_BASES)
+        asked = []
+
+        def by_name(names=None):
+            asked.append(names)
+            return (kills,)
+        self.engine.savedit.money_bases = by_name
+        checking, by_name_row = f'{fake.MONEY_GROUP}:0', f'{fake.MONEY_GROUP}:1'
+        listed = {row['key'] for row in stats.list_stats(story.data, self.engine, '', 0, stats.MAX_LIMIT)['rows']}
+        self.assertIn(checking, listed)
+        self.assertNotIn(by_name_row, listed)
+        self.assertEqual(stats.read_summary(story.data, self.engine)['total'], len(listed))
+        self.assert_lab_error('stat_protected', lambda: core.apply(
+            story, self.plan((by_name_row, 9)), self.engine), key=by_name_row)
+        self.assertTrue(asked)
+        self.assertTrue(all(names == list(fake.BASE_HASHES.values()) for names in asked))
+
+    def write(self, data):
+        path = self.path / 'by-name.jsav'
+        path.write_bytes(data)
+        return path
+
     def test_search_matches_label_case_insensitively(self):
         rows = stats.list_stats(self.data, ENGINE, 'WORKOUT')['rows']
         self.assertTrue(rows)

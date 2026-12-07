@@ -253,7 +253,7 @@ class MoneyTest(fake.FakeEngineTest):
         for plan in ({'cheats': 'all'}, {'cheats': 'all', 'money': [], 'moneyStacks': False}):
             with self.subTest(plan=plan):
                 data, _ = core.apply(story, plan, self.engine)
-                self.assertEqual(fake.cheats_read(data)['unlocked'], 61)
+                self.assertEqual(fake.cheats_read(data)['unlocked'], len(fake.CHEAT_IDS))
         self.assert_lab_error('unknown_money', lambda: core.apply(
             story, {'money': [{'id': self.bank['id'], 'to': 'max'}]}, self.engine))
 

@@ -17,7 +17,7 @@ from savelab.errors import LabError, call_engine, short_cause
 
 
 PLAYERS = ('lucia', 'jason')
-CHEAT_COUNT = 61
+CHEAT_COUNT = 62
 INPUT_LIMIT = 128 * 1024 * 1024
 MAX_CHEAT_NAME = 100
 
@@ -25,8 +25,14 @@ PLAN_KEYS = ('cheats', 'allowBeforeEnding', 'character', 'money', 'moneyStacks',
 # Accepted by the schema, implemented by later releases; rejected while present. Every key is implemented now.
 RESERVED_PLAN_KEYS = ()
 CHARACTER_KEYS = ('maxAttributes', 'fullArmour', 'health', 'profiles')
+# A vest the 'vest' edit added reads back as worn, or, from engine v1.54.0, as stored: kept in the inventory and worn
+# from the wardrobe. Save Lab never sends 'wearVest', which upstream marks experimental.
+VEST_ADDED = ('worn', 'stored')
 # What inspect reports for a section the engine can't read (message id, shown as "Not available for this save").
 SECTION_UNAVAILABLE = completion.SECTION_UNAVAILABLE
+# The Cheats section of a save whose cheat table the engine can't read (challenges.read_cheats reports a problem, such
+# as cheats_layout when Super Jump's unlock ID is missing): only Cheats is unavailable, every other edit still works.
+CHEATS_UNAVAILABLE = 'cheats_unavailable'
 
 
 @dataclass(frozen=True)
@@ -94,9 +100,13 @@ def unlock_values(value, content_type, minimum, maximum):
     return values
 
 
-def read_cheats(data, engine):
+def cheats_or_none(data, engine):
+    """The engine's cheat state, checked, or None when the engine reports a problem with this save's cheat table. A
+    table it reads but that doesn't hold CHEAT_COUNT distinct cheats and the story flag is still refused."""
     state = call_engine(engine.challenges.read_cheats, data)
-    if state['problem'] or len(state['cheats']) != CHEAT_COUNT or not state['storyFlag']:
+    if state['problem']:
+        return None
+    if len(state['cheats']) != CHEAT_COUNT or not state['storyFlag']:
         raise LabError('cheat_structure')
     ids = [int(cheat['id'], 16) for cheat in state['cheats']]
     if len(set(ids)) != CHEAT_COUNT or int(state['storyFlag']['id'], 16) in ids:
@@ -104,11 +114,20 @@ def read_cheats(data, engine):
     return state
 
 
+def read_cheats(data, engine):
+    """The checked cheat state; a cheat table the engine can't read is refused (cheat_structure)."""
+    state = cheats_or_none(data, engine)
+    if state is None:
+        raise LabError('cheat_structure')
+    return state
+
+
 def open_story(path, engine):
-    """Read a story save and check its unlock arrays and cheats before anything else uses it."""
+    """Read a story save and check its unlock arrays and cheats before anything else uses it. A cheat table the engine
+    can't read leaves the save open, with Cheats unavailable."""
     data = read_file(path, INPUT_LIMIT)
     unlocks = parse_story(data, engine)
-    read_cheats(data, engine)
+    cheats_or_none(data, engine)
     return Story(path=path, data=data, sha256=hashlib.sha256(data).hexdigest(), unlocks=unlocks)
 
 
@@ -118,7 +137,7 @@ def isolated(reader, *args):
     works."""
     try:
         return reader(*args)
-    except (LabError, LookupError, TypeError, ValueError) as error:
+    except (LabError, LookupError, TypeError, ValueError, AttributeError) as error:
         return {'available': False, 'reason': SECTION_UNAVAILABLE, 'detail': short_cause(error)}
 
 
@@ -129,9 +148,23 @@ def read_players(data, engine):
     }
 
 
+def cheats_section(cheats, list_cheats):
+    if cheats is None:
+        return {'available': False, 'reason': CHEATS_UNAVAILABLE}
+    section = {
+        'unlocked': cheats['unlocked'],
+        'known': CHEAT_COUNT,
+        'completed_trackers': sum(c['trackerDone'] for c in cheats['cheats']),
+        'before_ending': cheats['storyFlag']['set'],
+    }
+    if list_cheats:
+        section['entries'] = [{k: row[k] for k in ('id', 'name', 'unlocked', 'condition') if k in row}
+                              for row in cheats['cheats']]
+    return section
+
+
 def inspect(story, engine, list_cheats=False):
     data = story.data
-    cheats = read_cheats(data, engine)
     report = {
         'sha256': story.sha256,
         'bytes': len(data),
@@ -139,19 +172,11 @@ def inspect(story, engine, list_cheats=False):
         'capacities': isolated(call_engine, engine.growth.read, data),
         'levels': isolated(call_engine, engine.levels.read, data),
         'world': isolated(call_engine, engine.world.read, data),
-        'cheats': {
-            'unlocked': cheats['unlocked'],
-            'known': CHEAT_COUNT,
-            'completed_trackers': sum(c['trackerDone'] for c in cheats['cheats']),
-            'before_ending': cheats['storyFlag']['set'],
-        },
+        'cheats': cheats_section(cheats_or_none(data, engine), list_cheats),
     }
     report['money'] = isolated(money.read_money, data, engine)
     report['completion'] = isolated(completion.read_completion, data, engine)
     report['stats'] = isolated(stats.read_summary, data, engine)
-    if list_cheats:
-        report['cheats']['entries'] = [{k: row[k] for k in ('id', 'name', 'unlocked', 'condition') if k in row}
-                                        for row in cheats['cheats']]
     return report
 
 
@@ -236,7 +261,7 @@ def build_world(data, character, engine):
     edit = {}
     if character.get('maxAttributes'):
         edit['growth'] = {who: dict.fromkeys(engine.growth.CAPACITY, engine.growth.MAX) for who in PLAYERS}
-        edit['levels'] = {who: dict(engine.levels.LEVEL_MAX) for who in PLAYERS}
+        edit['levels'] = {who: dict(engine.levels.CHAR_MAX[who]) for who in PLAYERS}
         for who in PLAYERS:
             edit[who] = {'skills': engine.player.SKILL_MAX, 'meter': 'full'}
     profiles = character.get('profiles', {})
@@ -264,7 +289,7 @@ def verify_world(data, edit, engine):
                     raise LabError('profile_mismatch', who=who)
             if wanted.get('meter') == 'full' and players[who]['meter'] < engine.player.METER_FULL:
                 raise LabError('incomplete_meter', who=who)
-            if wanted.get('vest') and players[who]['vest']['state'] != 'worn':
+            if wanted.get('vest') and players[who]['vest']['state'] not in VEST_ADDED:
                 raise LabError('missing_vest', who=who)
             if 'skills' in wanted:
                 actual = players[who]['skills']
@@ -310,7 +335,7 @@ def select_cheats(cheats, picks):
 
 def apply_world(story, cheats, world, engine):
     result, log = call_engine(engine.savedit.apply, story.data, {'world': world})
-    if parse_story(result, engine) != story.unlocks or read_cheats(result, engine) != cheats:
+    if parse_story(result, engine) != story.unlocks or cheats_or_none(result, engine) != cheats:
         raise LabError('character_changed_unlocks')
     verify_world(result, world, engine)
     return result, log
@@ -349,7 +374,7 @@ def apply_money(data, story, cheats, plan, engine):
     before = money.scan_items(data, engine)
     changes, targets = money.build_changes(before, plan['money'], plan.get('moneyStacks', False))
     result, log = call_engine(engine.savedit.apply, data, {'money': changes})
-    if parse_story(result, engine) != story.unlocks or read_cheats(result, engine) != cheats:
+    if parse_story(result, engine) != story.unlocks or cheats_or_none(result, engine) != cheats:
         raise LabError('money_changed_unlocks')
     money.verify(money.scan_items(result, engine), before, targets)
     return result, log, (before, targets)
@@ -367,7 +392,7 @@ def apply_completion(data, story, cheats, parts, engine, alone=False):
         return data, completion.skipped_log(skipped)
     balances = isolated(money.scan_items, data, engine)
     result, log = completion.edit(data, parts, engine)
-    if parse_story(result, engine) != story.unlocks or read_cheats(result, engine) != cheats:
+    if parse_story(result, engine) != story.unlocks or cheats_or_none(result, engine) != cheats:
         raise LabError('completion_changed_unlocks')
     completion.verify(data, result, parts, engine)
     if isinstance(balances, list):
@@ -378,11 +403,11 @@ def apply_completion(data, story, cheats, parts, engine, alone=False):
 def apply_stats(data, entries, engine):
     """Set the plan's stat rows on top of data, check that unlocks, cheats and every other row are as they were, and
     return (bytes, log). Unlocks and cheats are compared with data, the bytes this step starts from."""
-    unlocks, cheats = parse_story(data, engine), read_cheats(data, engine)
+    unlocks, cheats = parse_story(data, engine), cheats_or_none(data, engine)
     before = stats.snapshot(data, engine)
-    changes, targets = stats.build_changes(before, entries, engine)
+    changes, targets = stats.build_changes(before, entries, engine, stats.money_bases(data, engine))
     result, log = call_engine(engine.savedit.apply, data, {'stats': changes})
-    if parse_story(result, engine) != unlocks or read_cheats(result, engine) != cheats:
+    if parse_story(result, engine) != unlocks or cheats_or_none(result, engine) != cheats:
         raise LabError('stats_changed_unlocks')
     stats.verify(stats.snapshot(result, engine), before, targets, log)
     return result, log
@@ -392,9 +417,13 @@ def apply(story, plan, engine):
     """Apply a plan to a copy of the story bytes, verify every written value, and return (bytes, log).
 
     Order: character, money, completion, cheats, then stats last, so an explicit stat edit is the value left in the
-    save; each later step checks again that the earlier edits still read back."""
+    save; each later step checks again that the earlier edits still read back. Cheats are compared before and after
+    every step even on a save whose cheat table the engine can't read: it must stay unreadable, and a plan asking for
+    cheats on it is refused (cheats_unavailable). An autosave the game couldn't read is refused last."""
     plan = validate_plan(plan, engine)
-    cheats = read_cheats(story.data, engine)
+    cheats = cheats_or_none(story.data, engine)
+    if 'cheats' in plan and cheats is None:
+        raise LabError(CHEATS_UNAVAILABLE)
     result = story.data
     log = []
     world = build_world(story.data, plan.get('character', {}), engine)
@@ -425,7 +454,16 @@ def apply(story, plan, engine):
         verify_world(result, world, engine)
         if money_check:
             money.verify(money.scan_items(result, engine), *money_check)
+    check_autosave(story, result, engine)
     return result, log
+
+
+def check_autosave(story, result, engine):
+    """The game can't read an autosave longer than savedit.AUTOSAVE_MAX; upstream's app refuses one, and so does Save
+    Lab, for the file the game names sdimg_sce_sdmemory. A manual save slot has no such limit."""
+    limit = engine.savedit.AUTOSAVE_MAX
+    if story.path.name.casefold() == engine.savedit.AUTOSAVE_FILE.casefold() and len(result) > limit:
+        raise LabError('autosave_too_big', size=len(result), max=limit)
 
 
 def write_new_file(destination, data):

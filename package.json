@@ -1,7 +1,7 @@
 {
   "name": "gta-vi-save-lab",
   "productName": "GTA VI Save Lab",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Editor for decrypted GTA VI story saves, based on Save Garage by NotHGM",
   "license": "GPL-3.0-only",
   "private": true,

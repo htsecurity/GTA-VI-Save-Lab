@@ -23,11 +23,11 @@ MESSAGES = {
     'help_edit': ('aplica cambios y crea un archivo JSAV nuevo', 'apply changes and create a new JSAV file'),
     'help_output': ('ruta para un archivo nuevo', 'path for a new file'),
     'help_config': ('archivo JSON de opciones', 'JSON options file'),
-    'help_unlock_cheats': ('desbloquea los 61 trucos compatibles', 'unlock all 61 supported cheats'),
+    'help_unlock_cheats': ('desbloquea los 62 trucos compatibles', 'unlock all 62 supported cheats'),
     'help_cheat': ('desbloquea un truco por nombre o identificador, repetible',
                    'unlock a cheat by name or ID, repeatable'),
-    'help_full_armour': ('llena y equipa chalecos que ya pertenezcan a cada personaje',
-                         'refill armour and equip any vest each character already owns'),
+    'help_full_armour': ('llena el blindaje y añade el chaleco que cada personaje ya tenga (va al inventario)',
+                         'refill armour and add the vest each character already owns (it goes into the inventory)'),
     'help_before_ending': ('activa la bandera anterior al final', 'enable post-story features before the ending'),
     'help_max_attributes': ('maximiza capacidades, niveles y habilidades', 'max out capacities, levels and skills'),
     'help_lucia_profile': ('puntuación del perfil criminal de Lucía', 'Lucía’s criminal profile score'),
@@ -57,7 +57,7 @@ MESSAGES = {
     'boolean_option': ('La opción {name} debe ser true o false.', 'The {name} option must be true or false.'),
     'range_option': ('La opción {name} debe ser un número de {low:g} a {high:g}.',
                      'The {name} option must be a number from {low:g} to {high:g}.'),
-    'cheat_count': ('Indica entre 1 y 61 nombres o identificadores en cheat.', 'Provide 1 to 61 names or IDs in cheat.'),
+    'cheat_count': ('Indica entre 1 y 62 nombres o identificadores en cheat.', 'Provide 1 to 62 names or IDs in cheat.'),
     'cheat_conflict': ('Elige --unlock-cheats o una selección con --cheat.',
                        'Choose --unlock-cheats or select individual cheats with --cheat.'),
     'before_ending_requires_cheats': ('--allow-before-ending requiere seleccionar trucos.',
@@ -66,7 +66,7 @@ MESSAGES = {
     'profile_mismatch': ('El perfil de {who} no coincide con el valor solicitado.',
                          'The profile for {who} does not match the requested value.'),
     'incomplete_meter': ('El medidor especial de {who} no está lleno.', 'The special meter for {who} is not full.'),
-    'missing_vest': ('El chaleco de {who} no quedó equipado.', 'The vest for {who} was not equipped.'),
+    'missing_vest': ('No se añadió el chaleco de {who}.', 'The vest for {who} was not added.'),
     'skill_mismatch': ('Las habilidades de {who} no alcanzan el valor solicitado.',
                        'The skills for {who} do not reach the requested value.'),
     'attribute_verification': ('No se pudieron verificar los valores de {name}.', 'Could not verify the {name} values.'),
@@ -158,8 +158,8 @@ MESSAGES = {
     'bad_params': ('Parámetros no válidos para {method}: {detail}.', 'Invalid parameters for {method}: {detail}.'),
     'plan_before_ending_requires_cheats': ('Usar trucos antes del final requiere seleccionar al menos un truco.',
                                            'Using cheats before the ending requires at least one selected cheat.'),
-    'plan_cheat_count': ('Elige entre 1 y 61 trucos por nombre o identificador.',
-                         'Choose 1 to 61 cheats by name or ID.'),
+    'plan_cheat_count': ('Elige entre 1 y 62 trucos por nombre o identificador.',
+                         'Choose 1 to 62 cheats by name or ID.'),
     'plan_unknown_cheat': ('Truco desconocido: {pick}. Consulta la lista de trucos.',
                            'Unknown cheat: {pick}. Check the cheat list.'),
     'plan_unknown_money': ('Este guardado no tiene el saldo {id}. Vuelve a leer la partida para ver sus saldos.',
@@ -180,6 +180,43 @@ MESSAGES = {
                              'check the engine folder you chose.'),
     'engine_module_loaded': ('El módulo {module} ya está cargado. Ejecuta el comando en un proceso nuevo.',
                              'The {module} module is already loaded. Run this command in a new process.'),
+    # Engine v1.54.0: a cheat table the engine can't read, the autosave size limit, and the engine's own refusals
+    # (errors.ENGINE_REFUSALS). Each refusal also carries the engine's detail, which is not shown in the text.
+    'cheats_unavailable': ('Los trucos no están disponibles para este guardado: el motor no reconoce su tabla de '
+                           'trucos. El resto de cambios sí funcionan.',
+                           'Cheats aren’t available for this save: the engine doesn’t recognise its cheat table. '
+                           'Every other edit still works.'),
+    'autosave_too_big': ('El resultado ocupa {size} bytes y el juego no puede leer un autoguardado de más de {max}. '
+                         'Haz los cambios sobre un guardado manual en lugar del autoguardado.',
+                         'The result is {size} bytes, and the game can’t read an autosave larger than {max}. Make '
+                         'the changes on a manual save slot instead of the autosave.'),
+    'engine_weapons_lost': ('El motor canceló el cambio porque un personaje habría perdido un arma. No se ha '
+                            'escrito nada.',
+                            'The engine stopped the change because a character would have lost a weapon. Nothing '
+                            'was written.'),
+    'engine_item_limit': ('El inventario de este guardado está lleno: el cambio necesita más objetos de los que el '
+                          'juego admite.',
+                          'This save’s inventory is full: the change needs more items than the game allows.'),
+    'engine_out_of_range': ('El motor rechazó un valor por estar fuera del rango que admite el juego.',
+                            'The engine refused a value that is outside the range the game allows.'),
+    'engine_outfits_layout': ('El motor no reconoce la estructura de los conjuntos guardados de este guardado.',
+                              'The engine doesn’t recognise the layout of this save’s saved outfits.'),
+    'engine_items_layout': ('El motor no reconoce la estructura del inventario de este guardado.',
+                            'The engine doesn’t recognise the layout of this save’s inventory.'),
+    'engine_inventory_damaged': ('El inventario de este guardado parece dañado, así que el motor no lo modifica.',
+                                 'This save’s inventory looks damaged, so the engine won’t change it.'),
+    'engine_guid_overflow': ('El motor no puede crear más identificadores de objeto en este guardado.',
+                             'The engine can’t create any more item IDs in this save.'),
+    'engine_not_offered': ('El motor no ofrece ese cambio para este guardado.',
+                           'The engine doesn’t offer that change for this save.'),
+    'engine_ledger_not_found': ('El motor no encontró el registro de pagos pendientes de este guardado.',
+                                'The engine couldn’t find this save’s pending-payments ledger.'),
+    'engine_bad_request': ('El motor rechazó la petición de cambio por no ser válida.',
+                           'The engine refused the change request as invalid.'),
+    'engine_verify_failed': ('El motor no pudo verificar su propio cambio, así que no se ha escrito nada.',
+                             'The engine couldn’t verify its own change, so nothing was written.'),
+    'engine_outfit_slot_twice': ('El cambio usaría el mismo hueco de conjunto dos veces.',
+                                 'The change would use the same outfit slot twice.'),
 }
 
 

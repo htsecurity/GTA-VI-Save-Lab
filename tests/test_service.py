@@ -13,6 +13,7 @@ from unittest import mock
 from pathlib import Path
 
 from fake_engine import FLOAT_GROUP, INT_GROUP, fixture, make_engine, money_fixture, stats_fixture
+from savelab import i18n
 from savelab import service
 from savelab.service import Service
 
@@ -76,7 +77,7 @@ class ServiceTest(unittest.TestCase):
             raise AssertionError('hello must not load the engine')
         res = Service(no_engine).handle(self.req('hello'))
         self.assertEqual(res, {'jsonrpc': '2.0', 'id': 1, 'result': {
-            'version': service.__version__, 'engine': '1.36.2', 'languages': ['en', 'es']}})
+            'version': service.__version__, 'engine': '1.54.0', 'languages': ['en', 'es']}})
 
     def test_engine_is_loaded_once(self):
         calls = []
@@ -98,7 +99,7 @@ class ServiceTest(unittest.TestCase):
         svc = self.opened(money_fixture())
         report = svc.handle(self.req('inspect', {'listCheats': True}))['result']
         self.assertEqual(report['sha256'], hashlib.sha256(money_fixture()).hexdigest())
-        self.assertEqual(len(report['cheats']['entries']), 61)
+        self.assertEqual(len(report['cheats']['entries']), 62)
         self.assertEqual(report['money']['items'][0]['kind'], 'bank')
         self.assertIn('now', report['completion'])
         self.assertEqual(report['stats'], {'total': 0})
@@ -264,7 +265,7 @@ class ServiceTest(unittest.TestCase):
     def test_engine_errors_carry_json_safe_values(self):
         engine = make_engine()
 
-        def broken(data):
+        def broken(*_):
             raise RuntimeError('boom')
         engine.checklist.read = broken
         engine.challenges.read_cheats = broken
@@ -283,8 +284,34 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(res['changes'], [
             {'label': 'Cash (Lucía)', 'from': 300, 'to': 20000},
             {'label': '100% completion', 'from': 40.0, 'to': 42.0},
-            {'label': 'Cheats unlocked', 'from': 0, 'to': 61},
+            {'label': 'Cheats unlocked', 'from': 0, 'to': 62},
         ])
+
+    def test_autosave_too_big_is_refused(self):
+        """The game can't read an autosave longer than savedit.AUTOSAVE_MAX, so neither save nor preview makes one
+        (upstream's app refuses it the same way); a manual slot of the same size is fine."""
+        engine = make_engine()
+        engine.savedit.AUTOSAVE_MAX = len(fixture()) // 2
+        self.source = self.tmp / engine.savedit.AUTOSAVE_FILE
+        self.source.write_bytes(fixture())
+        svc = Service(lambda: engine)
+        self.assertIn('result', svc.handle(self.req('open', {'path': str(self.source)})))
+        before = self.listing()
+        out = self.tmp / 'edited'
+        for method, params in (('preview', {'plan': {'cheats': 'all'}}),
+                               ('save', {'plan': {'cheats': 'all'}, 'output': str(out)})):
+            with self.subTest(method=method):
+                res = svc.handle(self.req(method, params))
+                self.assertEqual(res['error']['data']['key'], 'autosave_too_big')
+                self.assertIn('manual', res['error']['message'])
+        self.assertEqual(self.listing(), before)
+        spanish, english = (i18n.translate(lang, 'autosave_too_big', size=1, max=2) for lang in ('es', 'en'))
+        self.assertNotEqual(spanish, english)
+        manual = self.tmp / 'manual slot'
+        manual.write_bytes(fixture())
+        svc = Service(lambda: engine)
+        svc.handle(self.req('open', {'path': str(manual)}))
+        self.assertIn('result', svc.handle(self.req('save', {'plan': {'cheats': 'all'}, 'output': str(out)})))
 
     def test_preview_runs_save_validation(self):
         svc = self.opened(stats_fixture())
@@ -333,7 +360,7 @@ class ServiceTest(unittest.TestCase):
     def test_preview_completion_is_null_when_unreadable(self):
         engine = make_engine()
 
-        def broken(data):
+        def broken(*_):
             raise ValueError('early story')
         engine.checklist.read = broken
         svc = Service(lambda: engine)
@@ -410,7 +437,7 @@ class ServiceTest(unittest.TestCase):
                     self.assertEqual(reply['error']['code'], -32603)
                     self.assertIn('broken copy', reply['error']['message'])
             self.assertIn('RuntimeError: broken copy', stderr.getvalue())
-        self.assertEqual(svc.handle(self.req('hello'))['result']['engine'], '1.36.2')
+        self.assertEqual(svc.handle(self.req('hello'))['result']['engine'], '1.54.0')
 
     def test_open_and_stats_log_the_cause_they_replace(self):
         broken_json = self.tmp / 'broken.jsav'
@@ -477,7 +504,7 @@ class ServiceTest(unittest.TestCase):
             res = svc.handle(self.req('inspect'))
         self.assertIn("KeyError: 'problem'", stderr.getvalue())
         self.assertEqual(res['error']['code'], -32603)
-        self.assertEqual(svc.handle(self.req('hello'))['result']['engine'], '1.36.2')
+        self.assertEqual(svc.handle(self.req('hello'))['result']['engine'], '1.54.0')
 
 
 class ServiceProcessTest(unittest.TestCase):
@@ -502,7 +529,7 @@ class ServiceProcessTest(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         lines = done.stdout.splitlines()
         self.assertEqual(len(lines), 2)
-        self.assertEqual(json.loads(lines[0])['result']['engine'], '1.36.2')
+        self.assertEqual(json.loads(lines[0])['result']['engine'], '1.54.0')
         self.assertEqual(json.loads(lines[1])['error']['data']['key'], 'jsav_required')
 
 

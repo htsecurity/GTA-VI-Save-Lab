@@ -112,7 +112,7 @@
   "characters.healthHint": "Salud actual del personaje activo, de 1 a {max}. Ahora {value}.",
   "characters.healthRange": "Escribe un número de 1 a {max}.",
   "characters.armour": "Llenar blindaje",
-  "characters.armourHint": "Rellena el blindaje y pone el chaleco que cada personaje ya tenga. Ahora {value} de {max}.",
+  "characters.armourHint": "Rellena el blindaje y añade el chaleco que cada personaje ya tenga. El chaleco va al inventario: si no lo lleva puesto, póntelo desde el armario. Ahora {value} de {max}.",
   "completion.title": "Progreso al 100 %",
   "completion.now": "Ahora",
   "completion.after": "Después",

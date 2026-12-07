@@ -13,7 +13,7 @@ for directory in (TESTS.parent, TESTS):
         sys.path.insert(0, str(directory))
 
 from fake_engine import (  # noqa: E402
-    CAP_MAX, CLI, LEVEL_MAX, PLAYER, STATES, STATS, UNLOCKS, FakeEngineTest, attributes_apply, cheats_read, fixture,
+    CAP_MAX, CHAR_MAX, CHEAT_IDS, CLI, FLAG, PLAYER, STATES, STATS, UNLOCKS, FakeEngineTest, attributes_apply, cheats_read, fixture,
     pack_save, unpack_save,
 )
 from savelab import core  # noqa: E402
@@ -56,8 +56,8 @@ class CLILanguageTest(unittest.TestCase):
             source = checkout / 'story.jsav'
             source.write_bytes(fixture())
             for language, text in (
-                ('en', 'Save Garage v1.36.2 engine. Reinstall Save Lab, or check the engine folder you chose.'),
-                ('es', 'motor Save Garage v1.36.2. Reinstala Save Lab o revisa la carpeta del motor que elegiste.'),
+                ('en', 'Save Garage v1.54.0 engine. Reinstall Save Lab, or check the engine folder you chose.'),
+                ('es', 'motor Save Garage v1.54.0. Reinstala Save Lab o revisa la carpeta del motor que elegiste.'),
             ):
                 with self.subTest(language=language):
                     result = self.invoke('--engine', checkout, 'inspect', source, '--lang', language)
@@ -69,7 +69,7 @@ class CLILanguageTest(unittest.TestCase):
         for language, text in (('en', 'Reinstall Save Lab, or check the engine folder you chose.'),
                                ('es', 'Reinstala Save Lab o revisa la carpeta del motor que elegiste.')):
             with self.subTest(language=language):
-                self.assertTrue(translate(language, 'engine_hash_mismatch', module='money', version='1.36.2')
+                self.assertTrue(translate(language, 'engine_hash_mismatch', module='money', version='1.54.0')
                                 .endswith(text))
 
     def test_messages_describe_the_bundled_engine(self):
@@ -118,7 +118,7 @@ class SaveLabTest(FakeEngineTest):
     def test_language_option_preserves_existing_list_cheats_abbreviation(self):
         status, stdout, err = self.run_cli('inspect', self.source, '--l')
         self.assertEqual(status, 0, err)
-        self.assertEqual(len(json.loads(stdout)['cheats']['entries']), 61)
+        self.assertEqual(len(json.loads(stdout)['cheats']['entries']), len(CHEAT_IDS))
 
     def test_attributes_preserve_every_unlock_and_original(self):
         status, stdout, err = self.run_cli(
@@ -132,7 +132,7 @@ class SaveLabTest(FakeEngineTest):
         self.assertEqual(modified[PLAYER]['lucia'], {'profile': 0.0, 'skills': [99] * 8, 'meter': 100})
         self.assertEqual(modified[PLAYER]['jason']['profile'], -60.5)
         self.assertEqual(modified[STATS]['growth']['lucia'], CAP_MAX)
-        self.assertEqual(modified[STATS]['levels']['jason'], LEVEL_MAX)
+        self.assertEqual(modified[STATS]['levels'], CHAR_MAX)
         self.assertEqual(modified[STATS]['health'], 125)
         self.assertEqual(json.loads(stdout)['output_sha256'], hashlib.sha256(self.output.read_bytes()).hexdigest())
 
@@ -140,7 +140,7 @@ class SaveLabTest(FakeEngineTest):
         status, _, err = self.run_cli('edit', self.source, '--output', self.output, '--unlock-cheats')
         self.assertEqual(status, 0, err)
         modified = self.output.read_bytes()
-        self.assertEqual(unpack_save(modified)[UNLOCKS][STATES]['$data'], [2] * 61 + [0, 11])
+        self.assertEqual(unpack_save(modified)[UNLOCKS][STATES]['$data'], [2] * len(CHEAT_IDS) + [0, 11])
         self.assertTrue(all(c['trackerDone'] for c in cheats_read(modified)['cheats']))
 
     def test_one_cheat_leaves_other_cheats_locked(self):
@@ -154,7 +154,7 @@ class SaveLabTest(FakeEngineTest):
             'edit', self.source, '--output', self.output, '--unlock-cheats', '--allow-before-ending',
         )
         self.assertEqual(status, 0, err)
-        self.assertEqual(unpack_save(self.output.read_bytes())[UNLOCKS][STATES]['$data'][61:], [2, 11])
+        self.assertEqual(unpack_save(self.output.read_bytes())[UNLOCKS][STATES]['$data'][FLAG:], [2, 11])
 
     def test_config_applies_explicit_character_value(self):
         config = self.path / 'settings.json'

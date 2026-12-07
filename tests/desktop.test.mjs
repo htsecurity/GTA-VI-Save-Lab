@@ -493,12 +493,12 @@ test('CI workflow replaces check.yml', () => {
   assert.match(yml, /vendor\/save-garage/);
 });
 
-test('version 1.0.0 names the installers', () => {
+test('version 1.1.0 names the installers', () => {
   const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const lock = JSON.parse(readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8'));
-  assert.equal(pkg.version, '1.0.0');
-  assert.equal(lock.version, '1.0.0');
-  assert.equal(lock.packages[''].version, '1.0.0');
+  assert.equal(pkg.version, '1.1.0');
+  assert.equal(lock.version, '1.1.0');
+  assert.equal(lock.packages[''].version, '1.1.0');
   for (const name of [pkg.build.artifactName, pkg.build.nsis.artifactName, pkg.build.portable.artifactName]) {
     assert.match(name, /^GTA-VI-Save-Lab-\$\{version\}-/);
   }

@@ -5,7 +5,7 @@
       "{source}"
     ],
     "status": 0,
-    "stdout": "{\n  \"sha256\": \"03ea50a5f7807dc99801fda81211a86b98ad895f9a2039367c60191a77e18c52\",\n  \"bytes\": 1341,\n  \"players\": {\n    \"lucia\": {\n      \"profile\": -25.0,\n      \"skills\": [\n        20,\n        20,\n        20,\n        20,\n        20,\n        20,\n        20,\n        20\n      ]\n    },\n    \"jason\": {\n      \"profile\": -25.0,\n      \"skills\": [\n        20,\n        20,\n        20,\n        20,\n        20,\n        20,\n        20,\n        20\n      ]\n    }\n  },\n  \"capacities\": {\n    \"problem\": null,\n    \"characters\": [\n      {\n        \"key\": \"lucia\",\n        \"capacities\": {}\n      },\n      {\n        \"key\": \"jason\",\n        \"capacities\": {}\n      }\n    ]\n  },\n  \"levels\": {\n    \"problem\": null,\n    \"characters\": [\n      {\n        \"key\": \"lucia\",\n        \"levels\": {}\n      },\n      {\n        \"key\": \"jason\",\n        \"levels\": {}\n      }\n    ]\n  },\n  \"world\": {\n    \"health\": 45,\n    \"armour\": 10,\n    \"armourMax\": 100\n  },\n  \"cheats\": {\n    \"unlocked\": 0,\n    \"known\": 61,\n    \"completed_trackers\": 0,\n    \"before_ending\": false\n  },\n  \"money\": {\n    \"items\": [],\n    \"note\": \"zero_not_stored\"\n  },\n  \"completion\": {\n    \"now\": 40.0,\n    \"lines\": [\n      {\n        \"key\": \"weapons\",\n        \"label\": \"WEAPONS\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"challenges\",\n        \"label\": \"CHALLENGES\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"meditation\",\n        \"label\": \"MEDITATION\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"bankjobs\",\n        \"label\": \"BANKJOBS\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"narcotics\",\n        \"label\": \"NARCOTICS\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"races\",\n        \"label\": \"RACES\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"hoops\",\n        \"label\": \"HOOPS\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"vehicles\",\n        \"label\": \"VEHICLES\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"magazines\",\n        \"label\": \"MAGAZINES\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      }\n    ],\n    \"parts\": [\n      {\n        \"key\": \"compendium\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      },\n      {\n        \"key\": \"discovery\",\n        \"risk\": \"tested\",\n        \"available\": true\n      },\n      {\n        \"key\": \"challenges\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      },\n      {\n        \"key\": \"gyms\",\n        \"risk\": \"tested\",\n        \"available\": true\n      },\n      {\n        \"key\": \"activities\",\n        \"risk\": \"tested\",\n        \"available\": true\n      },\n      {\n        \"key\": \"robberies\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      },\n      {\n        \"key\": \"fencing\",\n        \"risk\": \"tested\",\n        \"available\": true\n      },\n      {\n        \"key\": \"activities2\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      },\n      {\n        \"key\": \"hoops\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      },\n      {\n        \"key\": \"vehicles\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      },\n      {\n        \"key\": \"collectibles\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      }\n    ]\n  },\n  \"stats\": {\n    \"total\": 0\n  }\n}\n",
+    "stdout": "{\n  \"sha256\": \"52b262bf521120e8bf48fd36bb3a4ea18702bd193ccef88e3c116b9f797f4ce7\",\n  \"bytes\": 1352,\n  \"players\": {\n    \"lucia\": {\n      \"profile\": -25.0,\n      \"skills\": [\n        20,\n        20,\n        20,\n        20,\n        20,\n        20,\n        20,\n        20\n      ]\n    },\n    \"jason\": {\n      \"profile\": -25.0,\n      \"skills\": [\n        20,\n        20,\n        20,\n        20,\n        20,\n        20,\n        20,\n        20\n      ]\n    }\n  },\n  \"capacities\": {\n    \"problem\": null,\n    \"characters\": [\n      {\n        \"key\": \"lucia\",\n        \"capacities\": {}\n      },\n      {\n        \"key\": \"jason\",\n        \"capacities\": {}\n      }\n    ]\n  },\n  \"levels\": {\n    \"problem\": null,\n    \"characters\": [\n      {\n        \"key\": \"lucia\",\n        \"levels\": {},\n        \"body\": null\n      },\n      {\n        \"key\": \"jason\",\n        \"levels\": {},\n        \"body\": null\n      }\n    ],\n    \"charMax\": {\n      \"lucia\": {\n        \"muscle\": 4,\n        \"cardio\": 3,\n        \"focus\": 3\n      },\n      \"jason\": {\n        \"muscle\": 3,\n        \"cardio\": 3,\n        \"focus\": 3\n      }\n    },\n    \"repair\": null\n  },\n  \"world\": {\n    \"health\": 45,\n    \"armour\": 10,\n    \"armourMax\": 100\n  },\n  \"cheats\": {\n    \"unlocked\": 0,\n    \"known\": 62,\n    \"completed_trackers\": 0,\n    \"before_ending\": false\n  },\n  \"money\": {\n    \"items\": [],\n    \"note\": \"zero_not_stored\"\n  },\n  \"completion\": {\n    \"now\": 40.0,\n    \"lines\": [\n      {\n        \"key\": \"weapons\",\n        \"label\": \"WEAPONS\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"challenges\",\n        \"label\": \"CHALLENGES\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"meditation\",\n        \"label\": \"MEDITATION\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"bankjobs\",\n        \"label\": \"BANKJOBS\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"narcotics\",\n        \"label\": \"NARCOTICS\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"races\",\n        \"label\": \"RACES\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"hoops\",\n        \"label\": \"HOOPS\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"vehicles\",\n        \"label\": \"VEHICLES\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"magazines\",\n        \"label\": \"MAGAZINES\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      }\n    ],\n    \"parts\": [\n      {\n        \"key\": \"compendium\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      },\n      {\n        \"key\": \"discovery\",\n        \"risk\": \"tested\",\n        \"available\": true\n      },\n      {\n        \"key\": \"challenges\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      },\n      {\n        \"key\": \"gyms\",\n        \"risk\": \"tested\",\n        \"available\": true\n      },\n      {\n        \"key\": \"activities\",\n        \"risk\": \"tested\",\n        \"available\": true\n      },\n      {\n        \"key\": \"robberies\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      },\n      {\n        \"key\": \"fencing\",\n        \"risk\": \"tested\",\n        \"available\": true\n      },\n      {\n        \"key\": \"activities2\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      },\n      {\n        \"key\": \"hoops\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      },\n      {\n        \"key\": \"vehicles\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      },\n      {\n        \"key\": \"collectibles\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      }\n    ]\n  },\n  \"stats\": {\n    \"total\": 0\n  }\n}\n",
     "stderr": "",
     "output_sha256": null
   },
@@ -18,7 +18,7 @@
       "--list-cheats"
     ],
     "status": 0,
-    "stdout": "{\n  \"sha256\": \"03ea50a5f7807dc99801fda81211a86b98ad895f9a2039367c60191a77e18c52\",\n  \"bytes\": 1341,\n  \"players\": {\n    \"lucia\": {\n      \"profile\": -25.0,\n      \"skills\": [\n        20,\n        20,\n        20,\n        20,\n        20,\n        20,\n        20,\n        20\n      ]\n    },\n    \"jason\": {\n      \"profile\": -25.0,\n      \"skills\": [\n        20,\n        20,\n        20,\n        20,\n        20,\n        20,\n        20,\n        20\n      ]\n    }\n  },\n  \"capacities\": {\n    \"problem\": null,\n    \"characters\": [\n      {\n        \"key\": \"lucia\",\n        \"capacities\": {}\n      },\n      {\n        \"key\": \"jason\",\n        \"capacities\": {}\n      }\n    ]\n  },\n  \"levels\": {\n    \"problem\": null,\n    \"characters\": [\n      {\n        \"key\": \"lucia\",\n        \"levels\": {}\n      },\n      {\n        \"key\": \"jason\",\n        \"levels\": {}\n      }\n    ]\n  },\n  \"world\": {\n    \"health\": 45,\n    \"armour\": 10,\n    \"armourMax\": 100\n  },\n  \"cheats\": {\n    \"unlocked\": 0,\n    \"known\": 61,\n    \"completed_trackers\": 0,\n    \"before_ending\": false,\n    \"entries\": [\n      {\n        \"id\": \"00000000\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000001\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000002\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000003\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000004\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000005\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000006\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000007\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000008\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000009\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000000a\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000000b\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000000c\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000000d\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000000e\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000000f\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000010\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000011\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000012\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000013\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000014\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000015\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000016\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000017\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000018\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000019\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000001a\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000001b\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000001c\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000001d\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000001e\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000001f\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000020\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000021\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000022\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000023\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000024\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000025\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000026\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000027\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000028\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000029\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000002a\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000002b\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000002c\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000002d\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000002e\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000002f\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000030\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000031\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000032\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000033\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000034\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000035\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000036\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000037\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000038\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000039\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000003a\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000003b\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000003c\",\n        \"unlocked\": false\n      }\n    ]\n  },\n  \"money\": {\n    \"items\": [],\n    \"note\": \"zero_not_stored\"\n  },\n  \"completion\": {\n    \"now\": 40.0,\n    \"lines\": [\n      {\n        \"key\": \"weapons\",\n        \"label\": \"WEAPONS\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"challenges\",\n        \"label\": \"CHALLENGES\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"meditation\",\n        \"label\": \"MEDITATION\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"bankjobs\",\n        \"label\": \"BANKJOBS\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"narcotics\",\n        \"label\": \"NARCOTICS\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"races\",\n        \"label\": \"RACES\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"hoops\",\n        \"label\": \"HOOPS\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"vehicles\",\n        \"label\": \"VEHICLES\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"magazines\",\n        \"label\": \"MAGAZINES\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      }\n    ],\n    \"parts\": [\n      {\n        \"key\": \"compendium\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      },\n      {\n        \"key\": \"discovery\",\n        \"risk\": \"tested\",\n        \"available\": true\n      },\n      {\n        \"key\": \"challenges\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      },\n      {\n        \"key\": \"gyms\",\n        \"risk\": \"tested\",\n        \"available\": true\n      },\n      {\n        \"key\": \"activities\",\n        \"risk\": \"tested\",\n        \"available\": true\n      },\n      {\n        \"key\": \"robberies\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      },\n      {\n        \"key\": \"fencing\",\n        \"risk\": \"tested\",\n        \"available\": true\n      },\n      {\n        \"key\": \"activities2\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      },\n      {\n        \"key\": \"hoops\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      },\n      {\n        \"key\": \"vehicles\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      },\n      {\n        \"key\": \"collectibles\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      }\n    ]\n  },\n  \"stats\": {\n    \"total\": 0\n  }\n}\n",
+    "stdout": "{\n  \"sha256\": \"52b262bf521120e8bf48fd36bb3a4ea18702bd193ccef88e3c116b9f797f4ce7\",\n  \"bytes\": 1352,\n  \"players\": {\n    \"lucia\": {\n      \"profile\": -25.0,\n      \"skills\": [\n        20,\n        20,\n        20,\n        20,\n        20,\n        20,\n        20,\n        20\n      ]\n    },\n    \"jason\": {\n      \"profile\": -25.0,\n      \"skills\": [\n        20,\n        20,\n        20,\n        20,\n        20,\n        20,\n        20,\n        20\n      ]\n    }\n  },\n  \"capacities\": {\n    \"problem\": null,\n    \"characters\": [\n      {\n        \"key\": \"lucia\",\n        \"capacities\": {}\n      },\n      {\n        \"key\": \"jason\",\n        \"capacities\": {}\n      }\n    ]\n  },\n  \"levels\": {\n    \"problem\": null,\n    \"characters\": [\n      {\n        \"key\": \"lucia\",\n        \"levels\": {},\n        \"body\": null\n      },\n      {\n        \"key\": \"jason\",\n        \"levels\": {},\n        \"body\": null\n      }\n    ],\n    \"charMax\": {\n      \"lucia\": {\n        \"muscle\": 4,\n        \"cardio\": 3,\n        \"focus\": 3\n      },\n      \"jason\": {\n        \"muscle\": 3,\n        \"cardio\": 3,\n        \"focus\": 3\n      }\n    },\n    \"repair\": null\n  },\n  \"world\": {\n    \"health\": 45,\n    \"armour\": 10,\n    \"armourMax\": 100\n  },\n  \"cheats\": {\n    \"unlocked\": 0,\n    \"known\": 62,\n    \"completed_trackers\": 0,\n    \"before_ending\": false,\n    \"entries\": [\n      {\n        \"id\": \"00000000\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000001\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000002\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000003\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000004\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000005\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000006\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000007\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000008\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000009\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000000a\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000000b\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000000c\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000000d\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000000e\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000000f\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000010\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000011\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000012\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000013\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000014\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000015\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000016\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000017\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000018\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000019\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000001a\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000001b\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000001c\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000001d\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000001e\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000001f\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000020\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000021\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000022\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000023\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000024\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000025\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000026\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000027\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000028\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000029\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000002a\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000002b\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000002c\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000002d\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000002e\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000002f\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000030\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000031\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000032\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000033\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000034\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000035\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000036\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000037\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000038\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"00000039\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000003a\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000003b\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000003c\",\n        \"unlocked\": false\n      },\n      {\n        \"id\": \"0000003d\",\n        \"unlocked\": false\n      }\n    ]\n  },\n  \"money\": {\n    \"items\": [],\n    \"note\": \"zero_not_stored\"\n  },\n  \"completion\": {\n    \"now\": 40.0,\n    \"lines\": [\n      {\n        \"key\": \"weapons\",\n        \"label\": \"WEAPONS\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"challenges\",\n        \"label\": \"CHALLENGES\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"meditation\",\n        \"label\": \"MEDITATION\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"bankjobs\",\n        \"label\": \"BANKJOBS\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"narcotics\",\n        \"label\": \"NARCOTICS\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"races\",\n        \"label\": \"RACES\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"hoops\",\n        \"label\": \"HOOPS\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"vehicles\",\n        \"label\": \"VEHICLES\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      },\n      {\n        \"key\": \"magazines\",\n        \"label\": \"MAGAZINES\",\n        \"value\": 0,\n        \"of\": 1,\n        \"percent\": 0.0\n      }\n    ],\n    \"parts\": [\n      {\n        \"key\": \"compendium\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      },\n      {\n        \"key\": \"discovery\",\n        \"risk\": \"tested\",\n        \"available\": true\n      },\n      {\n        \"key\": \"challenges\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      },\n      {\n        \"key\": \"gyms\",\n        \"risk\": \"tested\",\n        \"available\": true\n      },\n      {\n        \"key\": \"activities\",\n        \"risk\": \"tested\",\n        \"available\": true\n      },\n      {\n        \"key\": \"robberies\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      },\n      {\n        \"key\": \"fencing\",\n        \"risk\": \"tested\",\n        \"available\": true\n      },\n      {\n        \"key\": \"activities2\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      },\n      {\n        \"key\": \"hoops\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      },\n      {\n        \"key\": \"vehicles\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      },\n      {\n        \"key\": \"collectibles\",\n        \"risk\": \"experimental\",\n        \"available\": true\n      }\n    ]\n  },\n  \"stats\": {\n    \"total\": 0\n  }\n}\n",
     "stderr": "",
     "output_sha256": null
   },
@@ -32,9 +32,9 @@
       "--max-attributes"
     ],
     "status": 0,
-    "stdout": "{\n  \"input_sha256\": \"03ea50a5f7807dc99801fda81211a86b98ad895f9a2039367c60191a77e18c52\",\n  \"output_sha256\": \"babc318522510bf10c55a657c62162a470f3366d0135e359df81235a86d399ad\",\n  \"changed\": true,\n  \"changes_logged\": 0\n}\n",
+    "stdout": "{\n  \"input_sha256\": \"52b262bf521120e8bf48fd36bb3a4ea18702bd193ccef88e3c116b9f797f4ce7\",\n  \"output_sha256\": \"fdc8a9d36761ae23a2c358eefb93965544b22fcb4fc1be7c69b23cd7ba625d51\",\n  \"changed\": true,\n  \"changes_logged\": 0\n}\n",
     "stderr": "",
-    "output_sha256": "babc318522510bf10c55a657c62162a470f3366d0135e359df81235a86d399ad"
+    "output_sha256": "fdc8a9d36761ae23a2c358eefb93965544b22fcb4fc1be7c69b23cd7ba625d51"
   },
   "unlock_all": {
     "args": [
@@ -45,9 +45,9 @@
       "--unlock-cheats"
     ],
     "status": 0,
-    "stdout": "{\n  \"input_sha256\": \"03ea50a5f7807dc99801fda81211a86b98ad895f9a2039367c60191a77e18c52\",\n  \"output_sha256\": \"0d0ae591ef6516f3fcd66d4a6689e0ef337750fe0168c53140a4745b5299b633\",\n  \"changed\": true,\n  \"changes_logged\": 0\n}\n",
+    "stdout": "{\n  \"input_sha256\": \"52b262bf521120e8bf48fd36bb3a4ea18702bd193ccef88e3c116b9f797f4ce7\",\n  \"output_sha256\": \"6d6b002eeae521ec9c0af5715604b0726d3363ce3dbc71d1d90be4d54a5b727c\",\n  \"changed\": true,\n  \"changes_logged\": 0\n}\n",
     "stderr": "",
-    "output_sha256": "0d0ae591ef6516f3fcd66d4a6689e0ef337750fe0168c53140a4745b5299b633"
+    "output_sha256": "6d6b002eeae521ec9c0af5715604b0726d3363ce3dbc71d1d90be4d54a5b727c"
   },
   "unlock_all_before_ending": {
     "args": [
@@ -59,9 +59,9 @@
       "--allow-before-ending"
     ],
     "status": 0,
-    "stdout": "{\n  \"input_sha256\": \"03ea50a5f7807dc99801fda81211a86b98ad895f9a2039367c60191a77e18c52\",\n  \"output_sha256\": \"ce04f9d30cdbc6a1b30fcaab2775c3a375864f30d834015c2724dcfc72f99ec8\",\n  \"changed\": true,\n  \"changes_logged\": 0\n}\n",
+    "stdout": "{\n  \"input_sha256\": \"52b262bf521120e8bf48fd36bb3a4ea18702bd193ccef88e3c116b9f797f4ce7\",\n  \"output_sha256\": \"914271f0b5ccab45ffba5740c4268dc655187309738827365af6f728969daf04\",\n  \"changed\": true,\n  \"changes_logged\": 0\n}\n",
     "stderr": "",
-    "output_sha256": "ce04f9d30cdbc6a1b30fcaab2775c3a375864f30d834015c2724dcfc72f99ec8"
+    "output_sha256": "914271f0b5ccab45ffba5740c4268dc655187309738827365af6f728969daf04"
   },
   "two_cheats_before_ending": {
     "args": [
@@ -76,9 +76,9 @@
       "--allow-before-ending"
     ],
     "status": 0,
-    "stdout": "{\n  \"input_sha256\": \"03ea50a5f7807dc99801fda81211a86b98ad895f9a2039367c60191a77e18c52\",\n  \"output_sha256\": \"c2e40c02dc28ed47da4c348dde36d10510f1e648f43b350ecb719995ac2c91f0\",\n  \"changed\": true,\n  \"changes_logged\": 0\n}\n",
+    "stdout": "{\n  \"input_sha256\": \"52b262bf521120e8bf48fd36bb3a4ea18702bd193ccef88e3c116b9f797f4ce7\",\n  \"output_sha256\": \"956480be5101429f05670d4614c9a33ddd573966446c10ffc712328e6c5b63b1\",\n  \"changed\": true,\n  \"changes_logged\": 0\n}\n",
     "stderr": "",
-    "output_sha256": "c2e40c02dc28ed47da4c348dde36d10510f1e648f43b350ecb719995ac2c91f0"
+    "output_sha256": "956480be5101429f05670d4614c9a33ddd573966446c10ffc712328e6c5b63b1"
   },
   "attributes_profiles_health": {
     "args": [
@@ -93,9 +93,9 @@
       "125"
     ],
     "status": 0,
-    "stdout": "{\n  \"input_sha256\": \"03ea50a5f7807dc99801fda81211a86b98ad895f9a2039367c60191a77e18c52\",\n  \"output_sha256\": \"e2fb898612d6baf57c4347b43221cf925c6c9ddc864ebfe86b2c578af81dcc91\",\n  \"changed\": true,\n  \"changes_logged\": 0\n}\n",
+    "stdout": "{\n  \"input_sha256\": \"52b262bf521120e8bf48fd36bb3a4ea18702bd193ccef88e3c116b9f797f4ce7\",\n  \"output_sha256\": \"a91945efbd7fce7a810c47e19693be3b0ed92511405a6571207de939f2620157\",\n  \"changed\": true,\n  \"changes_logged\": 0\n}\n",
     "stderr": "",
-    "output_sha256": "e2fb898612d6baf57c4347b43221cf925c6c9ddc864ebfe86b2c578af81dcc91"
+    "output_sha256": "a91945efbd7fce7a810c47e19693be3b0ed92511405a6571207de939f2620157"
   },
   "full_armour": {
     "args": [
@@ -106,9 +106,9 @@
       "--full-armour"
     ],
     "status": 0,
-    "stdout": "{\n  \"input_sha256\": \"03ea50a5f7807dc99801fda81211a86b98ad895f9a2039367c60191a77e18c52\",\n  \"output_sha256\": \"71c019cd13a40e3cb086c15fd555d5fc061ebffe7ebd6ad7495dbfcc8e5a5c12\",\n  \"changed\": true,\n  \"changes_logged\": 0\n}\n",
+    "stdout": "{\n  \"input_sha256\": \"52b262bf521120e8bf48fd36bb3a4ea18702bd193ccef88e3c116b9f797f4ce7\",\n  \"output_sha256\": \"ca5d418fc91d745d935467abedaf75a675f9ba758093a8126a394c6d5e3744ba\",\n  \"changed\": true,\n  \"changes_logged\": 0\n}\n",
     "stderr": "",
-    "output_sha256": "71c019cd13a40e3cb086c15fd555d5fc061ebffe7ebd6ad7495dbfcc8e5a5c12"
+    "output_sha256": "ca5d418fc91d745d935467abedaf75a675f9ba758093a8126a394c6d5e3744ba"
   },
   "everything_flags": {
     "args": [
@@ -128,9 +128,9 @@
       "250"
     ],
     "status": 0,
-    "stdout": "{\n  \"input_sha256\": \"03ea50a5f7807dc99801fda81211a86b98ad895f9a2039367c60191a77e18c52\",\n  \"output_sha256\": \"6aade727af876238ec6cf2f8b05e096c8443c113848672f5678cb6016cbde17e\",\n  \"changed\": true,\n  \"changes_logged\": 0\n}\n",
+    "stdout": "{\n  \"input_sha256\": \"52b262bf521120e8bf48fd36bb3a4ea18702bd193ccef88e3c116b9f797f4ce7\",\n  \"output_sha256\": \"02bbe195c47180d6a852ee51fba8e11519f214b00d2a0ebacbc0e0b3433db813\",\n  \"changed\": true,\n  \"changes_logged\": 0\n}\n",
     "stderr": "",
-    "output_sha256": "6aade727af876238ec6cf2f8b05e096c8443c113848672f5678cb6016cbde17e"
+    "output_sha256": "02bbe195c47180d6a852ee51fba8e11519f214b00d2a0ebacbc0e0b3433db813"
   },
   "example_max_attributes": {
     "args": [
@@ -142,9 +142,9 @@
       "{examples}/max-attributes.json"
     ],
     "status": 0,
-    "stdout": "{\n  \"input_sha256\": \"03ea50a5f7807dc99801fda81211a86b98ad895f9a2039367c60191a77e18c52\",\n  \"output_sha256\": \"1e125d05cf1f440ff4027dcb245f8a90bece8460d5a4c9c4f1c1615ebf9f467d\",\n  \"changed\": true,\n  \"changes_logged\": 0\n}\n",
+    "stdout": "{\n  \"input_sha256\": \"52b262bf521120e8bf48fd36bb3a4ea18702bd193ccef88e3c116b9f797f4ce7\",\n  \"output_sha256\": \"7100f4eea737e43c1255b68b078d67dd689e169951a34c50b7dda73a5a2cf9b8\",\n  \"changed\": true,\n  \"changes_logged\": 0\n}\n",
     "stderr": "",
-    "output_sha256": "1e125d05cf1f440ff4027dcb245f8a90bece8460d5a4c9c4f1c1615ebf9f467d"
+    "output_sha256": "7100f4eea737e43c1255b68b078d67dd689e169951a34c50b7dda73a5a2cf9b8"
   },
   "example_one_cheat": {
     "args": [
@@ -171,9 +171,9 @@
     ],
     "config": "{\"cheat\": [\"00000003\"], \"allow_before_ending\": false}",
     "status": 0,
-    "stdout": "{\n  \"input_sha256\": \"03ea50a5f7807dc99801fda81211a86b98ad895f9a2039367c60191a77e18c52\",\n  \"output_sha256\": \"e21b983392b6108f6fa8f78f46f7652128d253a1ec335d5e5b222569b2881baf\",\n  \"changed\": true,\n  \"changes_logged\": 0\n}\n",
+    "stdout": "{\n  \"input_sha256\": \"52b262bf521120e8bf48fd36bb3a4ea18702bd193ccef88e3c116b9f797f4ce7\",\n  \"output_sha256\": \"e78dfa6255900445d30c62ba6cd784a21b6eabbccde5d6e5e04e9bf72083e1a3\",\n  \"changed\": true,\n  \"changes_logged\": 0\n}\n",
     "stderr": "",
-    "output_sha256": "e21b983392b6108f6fa8f78f46f7652128d253a1ec335d5e5b222569b2881baf"
+    "output_sha256": "e78dfa6255900445d30c62ba6cd784a21b6eabbccde5d6e5e04e9bf72083e1a3"
   },
   "config_jason_profile": {
     "args": [
@@ -186,9 +186,9 @@
     ],
     "config": "{\"jason_profile\": -60}",
     "status": 0,
-    "stdout": "{\n  \"input_sha256\": \"03ea50a5f7807dc99801fda81211a86b98ad895f9a2039367c60191a77e18c52\",\n  \"output_sha256\": \"ba2b525678a742cf96bc17a590c88efb3d655b812bcd64ba581d420d505e4e8a\",\n  \"changed\": true,\n  \"changes_logged\": 0\n}\n",
+    "stdout": "{\n  \"input_sha256\": \"52b262bf521120e8bf48fd36bb3a4ea18702bd193ccef88e3c116b9f797f4ce7\",\n  \"output_sha256\": \"4eb90d6a9ebf6c14d67820d28a32aa5d10b37b630b73203498bbfd39505d3a3e\",\n  \"changed\": true,\n  \"changes_logged\": 0\n}\n",
     "stderr": "",
-    "output_sha256": "ba2b525678a742cf96bc17a590c88efb3d655b812bcd64ba581d420d505e4e8a"
+    "output_sha256": "4eb90d6a9ebf6c14d67820d28a32aa5d10b37b630b73203498bbfd39505d3a3e"
   },
   "config_flag_overrides_config": {
     "args": [
@@ -203,9 +203,9 @@
     ],
     "config": "{\"health\": 10, \"max_attributes\": true}",
     "status": 0,
-    "stdout": "{\n  \"input_sha256\": \"03ea50a5f7807dc99801fda81211a86b98ad895f9a2039367c60191a77e18c52\",\n  \"output_sha256\": \"279d8619fa88f2e7ebd07808e3cd2adc0c359d56aaf77677059f48974dafc5ed\",\n  \"changed\": true,\n  \"changes_logged\": 0\n}\n",
+    "stdout": "{\n  \"input_sha256\": \"52b262bf521120e8bf48fd36bb3a4ea18702bd193ccef88e3c116b9f797f4ce7\",\n  \"output_sha256\": \"bca2ae9bf6d35f6a0b0bc11a782108487007db65bc3e4e4f71db584d15a9cb53\",\n  \"changed\": true,\n  \"changes_logged\": 0\n}\n",
     "stderr": "",
-    "output_sha256": "279d8619fa88f2e7ebd07808e3cd2adc0c359d56aaf77677059f48974dafc5ed"
+    "output_sha256": "bca2ae9bf6d35f6a0b0bc11a782108487007db65bc3e4e4f71db584d15a9cb53"
   },
   "config_unlock_false_with_cheat": {
     "args": [
@@ -218,9 +218,9 @@
     ],
     "config": "{\"unlock_cheats\": false, \"cheat\": [\"00000002\"]}",
     "status": 0,
-    "stdout": "{\n  \"input_sha256\": \"03ea50a5f7807dc99801fda81211a86b98ad895f9a2039367c60191a77e18c52\",\n  \"output_sha256\": \"71dd5e9f05b44c95e6463e52a0531e504dafbd00c355f63cad2d851587332712\",\n  \"changed\": true,\n  \"changes_logged\": 0\n}\n",
+    "stdout": "{\n  \"input_sha256\": \"52b262bf521120e8bf48fd36bb3a4ea18702bd193ccef88e3c116b9f797f4ce7\",\n  \"output_sha256\": \"a61c694a2e37227e49b75440c7b33a44d6e03f92eb6b8ff8cd2d0ecca894691e\",\n  \"changed\": true,\n  \"changes_logged\": 0\n}\n",
     "stderr": "",
-    "output_sha256": "71dd5e9f05b44c95e6463e52a0531e504dafbd00c355f63cad2d851587332712"
+    "output_sha256": "a61c694a2e37227e49b75440c7b33a44d6e03f92eb6b8ff8cd2d0ecca894691e"
   },
   "config_max_attributes_false": {
     "args": [
@@ -324,7 +324,7 @@
     "config": "{\"lucia_profile\": -101, \"health\": 0}",
     "status": 1,
     "stdout": "",
-    "stderr": "Error: The lucia_profile option must be a number from -100 to 0.25.\n",
+    "stderr": "Error: The lucia_profile option must be a number from -100 to 4.\n",
     "output_sha256": null
   },
   "config_cheat_all_string": {
@@ -339,7 +339,7 @@
     "config": "{\"cheat\": \"all\"}",
     "status": 1,
     "stdout": "",
-    "stderr": "Error: Provide 1 to 61 names or IDs in cheat.\n",
+    "stderr": "Error: Provide 1 to 62 names or IDs in cheat.\n",
     "output_sha256": null
   },
   "config_cheat_empty": {
@@ -354,7 +354,7 @@
     "config": "{\"cheat\": []}",
     "status": 1,
     "stdout": "",
-    "stderr": "Error: Provide 1 to 61 names or IDs in cheat.\n",
+    "stderr": "Error: Provide 1 to 62 names or IDs in cheat.\n",
     "output_sha256": null
   },
   "config_cheat_null_alone": {
@@ -384,7 +384,7 @@
     "config": "{\"unlock_cheats\": true, \"cheat\": []}",
     "status": 1,
     "stdout": "",
-    "stderr": "Error: Provide 1 to 61 names or IDs in cheat.\n",
+    "stderr": "Error: Provide 1 to 62 names or IDs in cheat.\n",
     "output_sha256": null
   },
   "config_unlock_and_cheat_all": {
@@ -399,7 +399,7 @@
     "config": "{\"unlock_cheats\": true, \"cheat\": \"all\"}",
     "status": 1,
     "stdout": "",
-    "stderr": "Error: Provide 1 to 61 names or IDs in cheat.\n",
+    "stderr": "Error: Provide 1 to 62 names or IDs in cheat.\n",
     "output_sha256": null
   },
   "config_conflict": {
@@ -429,7 +429,7 @@
     "config": "{\"cheat\": [\"   \"]}",
     "status": 1,
     "stdout": "",
-    "stderr": "Error: Provide 1 to 61 names or IDs in cheat.\n",
+    "stderr": "Error: Provide 1 to 62 names or IDs in cheat.\n",
     "output_sha256": null
   },
   "config_before_ending_alone": {
@@ -532,7 +532,7 @@
     ],
     "status": 1,
     "stdout": "",
-    "stderr": "Error: The lucia_profile option must be a number from -100 to 0.25.\n",
+    "stderr": "Error: The lucia_profile option must be a number from -100 to 4.\n",
     "output_sha256": null
   },
   "unknown_cheat": {

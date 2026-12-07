@@ -19,10 +19,14 @@ CODE = '$0x7a47cb05'
 PLAYER, STATS, CHALLENGES, UNLOCKS = 0x22A87829, 0x0635CBD9, 0x3000010D, 0x6DF5D2CF
 # The inventory section, where the real engine finds money. The base fixture has none, like a save with no balances.
 MONEY = 0xD3F59A5E
-CHEAT_IDS = list(range(61))
+CHEAT_IDS = list(range(62))
+# Where the story flag's state sits in the unlock states, right after the cheats'.
+FLAG = len(CHEAT_IDS)
 MARKER, OTHER = 99, 100
 CAP_MAX = {'healthmax': 100, 'staminamax': 100, 'meleestaminamax': 100, 'specialabilitymax': 100}
 LEVEL_MAX = {'muscle': 4, 'cardio': 3, 'focus': 3}
+# Like engine levels.CHAR_MAX: Jason's top strength is one lower than Lucia's.
+CHAR_MAX = {'lucia': dict(LEVEL_MAX), 'jason': dict(LEVEL_MAX, muscle=3)}
 ARMOUR_MAX = 100
 START_ARMOUR = 10
 CLI = Path(save_lab.__file__)
@@ -32,7 +36,7 @@ CLI = Path(save_lab.__file__)
 # unknown capacity, which the engine refuses to go below (money.py _set_account).
 MONEY_ITEMS = (
     {'inv': 0, 'idx': 912, 'type': 0x006854CF, 'kind': 'bank', 'value': 1200, 'max': 223844, 'maxStacks': 8723844,
-     'floor': 1000},
+     'tier': 'gold', 'floor': 1000},
     {'inv': 0, 'idx': 921, 'type': 0x22D9B5E7, 'kind': 'savings', 'value': 500, 'max': 2000000},
     {'inv': 0, 'idx': 970, 'type': 0xF8237BC6, 'kind': 'cash', 'value': 300, 'max': 20000},
     {'inv': 1, 'idx': 288, 'type': 0xF8237BC6, 'kind': 'cash', 'value': 150, 'max': 20000},
@@ -62,11 +66,11 @@ def fixture():
     return pack_save({
         PLAYER: {who: {'profile': -25.0, 'skills': [20] * 8, 'meter': 50} for who in ('lucia', 'jason')},
         STATS: {},
-        CHALLENGES: {'done': [False] * 61},
+        CHALLENGES: {'done': [False] * len(CHEAT_IDS)},
         0x038B7DFC: {IDS: {'$content': 'int_array'}, STATES: {'$content': 'char_array'}},
         UNLOCKS: {
             IDS: {'$content': 'int_array', '$data': CHEAT_IDS + [MARKER, OTHER]},
-            STATES: {'$content': 'char_array', '$data': [0] * 62 + [11]},
+            STATES: {'$content': 'char_array', '$data': [0] * (FLAG + 1) + [11]},
         },
     })
 
@@ -83,6 +87,14 @@ def armour_fixture():
     return pack_save(sections)
 
 
+class SaveError(Exception):
+    """Like the engine's money.SaveError (and featurelib.FeatureError under it): str() is the refusal's code."""
+
+    def __init__(self, code, detail=None):
+        super().__init__(code)
+        self.detail = detail
+
+
 def cheats_read(data):
     sections = unpack_save(data)
     values = sections[UNLOCKS][STATES]['$data']
@@ -92,7 +104,7 @@ def cheats_read(data):
         for i in CHEAT_IDS
     ]
     return {'problem': None, 'cheats': cheats, 'unlocked': sum(c['unlocked'] for c in cheats),
-            'storyFlag': {'id': f'{MARKER:08x}', 'state': values[61], 'set': bool(values[61] & 2)}}
+            'storyFlag': {'id': f'{MARKER:08x}', 'state': values[FLAG], 'set': bool(values[FLAG] & 2)}}
 
 
 def cheats_apply(data, choice):
@@ -102,13 +114,16 @@ def cheats_apply(data, choice):
         sections[UNLOCKS][STATES]['$data'][i] |= 2
         sections[CHALLENGES]['done'][i] = True
     if choice['story_flag']:
-        sections[UNLOCKS][STATES]['$data'][61] |= 2
+        sections[UNLOCKS][STATES]['$data'][FLAG] |= 2
     return pack_save(sections), []
 
 
 def attributes_apply(data, edits):
     sections = unpack_save(data)
     world = edits['world']
+    for who, levels in world.get('levels', {}).items():
+        if any(value > CHAR_MAX[who][attr] for attr, value in levels.items()):
+            raise SaveError('out_of_range')  # like levels._checked: above the character's top level
     for who, saved in sections[PLAYER].items():
         change = world.get(who, {})
         if 'profile' in change:
@@ -127,7 +142,7 @@ def armour_apply(data, edits):
     world = edits['world']
     for who, saved in sections[PLAYER].items():
         if world.get(who, {}).get('vest'):
-            saved['vest'] = {'state': 'worn'}
+            saved['vest'] = {'state': 'stored'}  # v1.54.0: the vest goes into the inventory, not onto the character
     if world.get('armour') == 'full':
         sections[STATS]['armour'] = ARMOUR_MAX
     return pack_save(sections), log
@@ -142,6 +157,22 @@ def stats_read(data, key, columns, convert):
     return {'problem': None, 'characters': [{
         'key': who, columns: {attr: convert(value) for attr, value in stored.get(who, {}).items()},
     } for who in ('lucia', 'jason')]}
+
+
+def levels_read(data):
+    """Like levels.read: each level with its top (max, from CHAR_MAX) and whether it is above it (stuck), and each
+    character's body value check (problems), with the repair the engine would make (None when nothing is stuck)."""
+    stored = unpack_save(data)[STATS].get('levels', {})
+    characters = []
+    for who in ('lucia', 'jason'):
+        levels = {attr: {'value': value, 'stat': value, 'max': CHAR_MAX[who][attr], 'stuck': value > CHAR_MAX[who][attr]}
+                  for attr, value in stored.get(who, {}).items()}
+        stuck = any(level['stuck'] for level in levels.values())
+        body = {'problems': ['above_top'] if stuck else [], 'needsRepair': stuck} if levels else None
+        characters.append({'key': who, 'levels': levels, 'body': body})
+    repair = {c['key']: {a: CHAR_MAX[c['key']][a] for a, x in c['levels'].items() if x['stuck']}
+              for c in characters if c['body'] and c['body']['needsRepair']}
+    return {'problem': None, 'characters': characters, 'charMax': CHAR_MAX, 'repair': repair or None}
 
 
 def world_read(data):
@@ -209,7 +240,11 @@ def money_patch(data, changes):
 # The engine's Completion parts (savedit.COMPLETION_PARTS) and the checklist lines each one completes in the fake.
 # Like the real engine, gyms and discovery complete no 100% line: they don't move the figure.
 COMPLETION_PARTS = ('compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing',
-                    'activities2', 'hoops', 'vehicles', 'collectibles')
+                    'activities2', 'hoops', 'vehicles', 'collectibles', 'tasks', 'gangs', 'sidemissions')
+# Parts the v1.54.0 engine offers that Save Lab has no choice for; like the real namespace, no module reads them.
+NEW_PARTS = ('tasks', 'gangs', 'sidemissions')
+# The parts Save Lab offers: every engine part it has an "everything" choice for.
+OFFERED_PARTS = tuple(part for part in COMPLETION_PARTS if part not in NEW_PARTS)
 PART_LINES = {'compendium': 'weapons', 'challenges': 'challenges', 'activities': 'meditation', 'robberies': 'bankjobs',
               'fencing': 'narcotics', 'activities2': 'races', 'hoops': 'hoops', 'vehicles': 'vehicles',
               'collectibles': 'magazines'}
@@ -222,7 +257,7 @@ def checklist_overall(done):
     return START_OVERALL + LINE_WEIGHT * len(done)
 
 
-def checklist_read(data):
+def checklist_read(data, parts=None, items=True):
     """Like checklist.read: the 100% lines and the overall figure, stored and computed."""
     stats = unpack_save(data)[STATS]
     done = [part for part in stats.get('completed', []) if part in PART_LINES]
@@ -347,8 +382,15 @@ def table_names(tables):
             'owner': [owners.get(i) or OWNER_NAMES.get(h) for i, h in enumerate(tables['owner'])]}
 
 
-def is_protected(group, base_index):
-    return group == MONEY_GROUP and base_index in PROTECTED_BASES
+def money_bases(names=None):
+    """Like savedit.money_bases: the money rows' base indexes, found by name in this save's base table."""
+    if names is None:
+        return PROTECTED_BASES
+    return tuple(index for index, value in enumerate(names) if value == BASE_HASHES['checking'])
+
+
+def is_protected(group, base_index, bases=PROTECTED_BASES):
+    return group == MONEY_GROUP and base_index in bases
 
 
 def stat_value(kind, value):
@@ -378,7 +420,7 @@ def stats_apply(data, changes):
         if (columns['base'][row], columns['qual'][row], columns['owner'][row]) != (
                 change['base'], change['qual'], change['owner']) or columns['value'][row] != change['value']:
             raise ValueError('stale_item')
-        if is_protected(group, columns['base'][row]):
+        if is_protected(group, columns['base'][row], engine_bases(data)):
             raise ValueError('protected_stat')
         new_value = stat_value(columns['type'], change['newValue'])
         if stat_same(columns['type'], new_value, columns['value'][row]):
@@ -403,9 +445,19 @@ def stats_apply(data, changes):
     return pack_save(sections), log
 
 
+def engine_bases(data):
+    """The money bases savedit._apply_stats protects: found by name in the save's own base table."""
+    _, tables = stat_rows(savedit_section(data, STATS))
+    return money_bases(tables['base'])
+
+
+# The longest autosave the game reads (savedit.AUTOSAVE_MAX); the fake's saves are far smaller.
+AUTOSAVE_MAX = 2080000
+
+
 def make_engine():
     parts = {PART_MODULES.get(part, part): SimpleNamespace(read=part_read(part))
-             for part in COMPLETION_PARTS if part != 'challenges'}
+             for part in COMPLETION_PARTS if part != 'challenges' and part not in NEW_PARTS}
     return SimpleNamespace(
         **parts,
         checklist=SimpleNamespace(read=checklist_read),
@@ -414,15 +466,15 @@ def make_engine():
         featurelib=SimpleNamespace(STATS=STATS, CODE=CODE),
         growth=SimpleNamespace(MAX=100, SEC=PLAYER, CAPACITY=CAP_MAX, read=lambda data: stats_read(
             data, 'growth', 'capacities', lambda value: {'value': value, 'consistent': True})),
-        levels=SimpleNamespace(LEVEL_MAX=LEVEL_MAX, read=lambda data: stats_read(
-            data, 'levels', 'levels', lambda value: {'value': value, 'stat': value})),
+        levels=SimpleNamespace(LEVEL_MAX=LEVEL_MAX, CHAR_MAX=CHAR_MAX, read=levels_read),
         money=SimpleNamespace(scan=money_scan, SEC_INV=MONEY, SEC_STAT=STATS, _load=money_load, _sec=money_section,
                               _inventory=money_inventory, _account=money_account),
-        player=SimpleNamespace(METER_FULL=100, SKILL_MAX=99, PROFILE_MIN=-100.0, PROFILE_MAX=0.25,
+        player=SimpleNamespace(METER_FULL=100, SKILL_MAX=99, PROFILE_MIN=-100.0, PROFILE_MAX=4.0,
                                profile_token=lambda v: f'{v:.6f}'.encode(), read=attributes_read),
         savedit=SimpleNamespace(apply=savedit_apply, COMPLETION_PARTS=COMPLETION_PARTS, GROUP_TYPES=GROUP_TYPES,
                                 TYPE_RANGE=TYPE_RANGE, section=savedit_section, stat_rows=stat_rows,
-                                table_names=table_names, is_protected=is_protected,
+                                table_names=table_names, is_protected=is_protected, money_bases=money_bases,
+                                AUTOSAVE_FILE='sdimg_sce_sdmemory', AUTOSAVE_MAX=AUTOSAVE_MAX,
                                 gamelabels=SimpleNamespace(GAME_LABELS=GAME_LABELS, QUALIFIER_LABELS={},
                                                            OWNER_LABELS={0x3003: MISSION})),
         world=SimpleNamespace(HEALTH_MAX=250, read=lambda data: {
