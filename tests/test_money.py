@@ -72,7 +72,11 @@ class MoneyTest(fake.FakeEngineTest):
 
     def bank_fixture(self, **bank):
         """The money fixture with its bank row changed as given (made-up values)."""
-        items = [dict(item, **bank) if item['kind'] == 'bank' else item for item in fake.MONEY_ITEMS]
+        return self.money_story(bank=bank)
+
+    def money_story(self, **changes):
+        """The money fixture with the rows of each named kind changed as given (made-up values)."""
+        items = [dict(item, **changes.get(item['kind'], {})) for item in fake.MONEY_ITEMS]
         self.source.write_bytes(fake.money_fixture(items))
         return core.open_story(self.source, self.engine)
 
@@ -85,7 +89,9 @@ class MoneyTest(fake.FakeEngineTest):
             story, {'money': [{'id': self.bank['id'], 'to': 'max'}]}, self.engine), id=self.bank['id'])
 
     def test_bank_tier_is_reported(self):
-        story = self.bank_fixture(max=500000, maxStacks=9000000, tier='gold')
+        # A tier on a savings or cash row (made-up) is not the bank's BuckMe tier, so it reads back None.
+        story = self.money_story(bank={'max': 500000, 'maxStacks': 9000000, 'tier': 'gold'},
+                                 savings={'tier': 'silver'}, cash={'tier': 'black'})
         bank, *others = money.read_money(story.data, self.engine)['items']
         self.assertEqual((bank['kind'], bank['tier'], bank['max']), ('bank', 'gold', 500000))
         self.assertEqual([item['tier'] for item in others], [None, None, None])
@@ -94,7 +100,8 @@ class MoneyTest(fake.FakeEngineTest):
         story = self.bank_fixture(value=600000, max=500000, maxStacks=9000000, tier='gold', extraRows=3)
         bank = money.read_money(story.data, self.engine)['items'][0]
         self.assertEqual((bank['value'], bank['max'], bank['aboveLimit']), (600000, 500000, True))
-        self.assertEqual([item['aboveLimit'] for item in self.items], [False] * len(self.items))
+        others = money.read_money(story.data, self.engine)['items'][1:]
+        self.assertEqual([item['aboveLimit'] for item in others], [False] * len(others))
         self.assert_lab_error('money_above_max', lambda: core.apply(
             story, {'money': [{'id': bank['id'], 'value': 500001}]}, self.engine), max=500000)
         data, _ = core.apply(story, {'money': [{'id': bank['id'], 'to': 'max'}]}, self.engine)

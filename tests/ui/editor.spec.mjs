@@ -199,13 +199,33 @@ test('money flags a bank above its tier limit', async ({ page }) => {
   const bank = page.getByRole('row', { name: /Family Bank/ });
   await expect(bank.getByRole('cell', { name: '650,000', exact: true })).toBeVisible();
   await expect(page.getByText(
-    "This balance is above your BuckMe tier's limit (500,000). The game doesn't spend the money above the limit.",
+    "This balance is above your BuckMe tier's limit (500,000). The game may not let you spend the money above the limit.",
   )).toBeVisible();
+  const backWithin = page.getByText('Setting a new bank amount puts it back within the limit.');
+  await expect(backWithin).toBeVisible();
+  // With extra stacks on, a new amount can stay above the tier's limit, so that sentence goes.
+  await page.getByRole('switch', { name: /extra stacks/i }).check();
+  await expect(backWithin).toHaveCount(0);
+  await page.getByRole('switch', { name: /extra stacks/i }).uncheck();
+  await expect(backWithin).toBeVisible();
   await page.getByRole('button', { name: 'To max: Family, Bank' }).click();
   await page.getByRole('button', { name: 'Save edited copy' }).click();
   expect((await lastSave(page)).plan).toEqual({ money: [{ id: '0:912:bank', to: 'max' }] });
   await page.getByLabel('Language').selectOption('es');
-  await expect(page.getByText('Este saldo supera el límite de tu nivel de BuckMe (500.000).')).toBeVisible();
+  await expect(page.getByText(
+    'Este saldo supera el límite de tu nivel de BuckMe (500.000). Puede que el juego no te deje gastar el dinero que pasa del límite.',
+  )).toBeVisible();
+  await expect(page.getByText('Al poner una cantidad nueva en el banco, vuelve a quedar dentro del límite.')).toBeVisible();
+});
+
+test('money: the bank input is described by its tier and above-limit lines', async ({ page }) => {
+  await openSave(page, { bankAboveLimit: true });
+  await page.getByRole('tab', { name: 'Money' }).click();
+  await expect(page.getByRole('spinbutton', { name: 'New value: Family, Bank' }))
+    .toHaveAccessibleDescription(/BuckMe tier: Gold\..*above your BuckMe tier's limit \(500,000\)/);
+  // A balance with no note row names only its own messages, never a missing id.
+  await expect(page.getByRole('spinbutton', { name: 'New value: Family, Savings' }))
+    .toHaveAttribute('aria-describedby', 'money-msg-0_921_savings');
 });
 
 test('money: lowering the bank warns about its future limit', async ({ page }) => {
@@ -449,6 +469,31 @@ test('the Money heading reads Experimental while extra stacks are on', async ({ 
   await page.getByRole('switch', { name: /extra stacks/i }).check();
   await expect(page.getByTestId('risk-money')).toHaveText('Experimental');
   await page.getByRole('switch', { name: /extra stacks/i }).uncheck();
+  await expect(page.getByTestId('risk-money')).toHaveText('Tested');
+});
+
+test('the Money heading reads Experimental while an edit targets a bank above its tier limit', async ({ page }) => {
+  await openSave(page, { bankAboveLimit: true });
+  await page.getByRole('tab', { name: 'Money' }).click();
+  const risk = page.getByTestId('risk-money');
+  await expect(risk).toHaveText('Tested');
+  await page.getByRole('spinbutton', { name: 'New value: Family, Savings' }).fill('600');
+  await expect(risk).toHaveText('Tested');
+  const bank = page.getByRole('spinbutton', { name: 'New value: Family, Bank' });
+  await bank.fill('400000');
+  await expect(risk).toHaveText('Experimental');
+  await expect(bank).toBeFocused();
+  await bank.fill('');
+  await expect(risk).toHaveText('Tested');
+  await page.getByRole('button', { name: 'To max: Family, Bank' }).click();
+  await expect(risk).toHaveText('Experimental');
+});
+
+test('the Money heading stays Tested for a bank edit within its tier limit', async ({ page }) => {
+  await openSave(page);
+  await page.getByRole('tab', { name: 'Money' }).click();
+  await page.getByRole('spinbutton', { name: 'New value: Family, Bank' }).fill('1100');
+  await page.getByRole('button', { name: 'To max: Family, Bank' }).click();
   await expect(page.getByTestId('risk-money')).toHaveText('Tested');
 });
 

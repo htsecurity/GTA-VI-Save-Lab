@@ -428,10 +428,23 @@
     return messages;
   }
 
+  // Spendable maximums are tested. Save Garage's extra stacks are not, and nor is an edit of a bank above its BuckMe
+  // tier's limit (the engine empties the rows above the limit, which no PS5 test covers), so the whole tab reads
+  // Experimental while either is pending.
+  function moneyRisk() {
+    const aboveLimitBankEdited = moneyItems().some(item =>
+      item.kind === 'bank' && item.aboveLimit && state.edits.money.has(item.id));
+    return state.edits.moneyStacks || aboveLimitBankEdited ? 'experimental' : 'tested';
+  }
+
+  // Typing doesn't re-render the tab (that would drop focus), so the heading's label is swapped in place.
+  function refreshMoneyRisk() {
+    document.querySelector('[data-testid="risk-money"]')?.replaceWith(badge(moneyRisk(), 'money'));
+  }
+
   function renderMoney() {
     const money = state.report.money;
-    // Spendable maximums are tested; Save Garage's extra stacks are not, so the whole tab reads Experimental with them.
-    const head = panelHead(t('money.title'), badge(state.edits.moneyStacks ? 'experimental' : 'tested', 'money'));
+    const head = panelHead(t('money.title'), badge(moneyRisk(), 'money'));
     if (isUnavailable(money)) return [head, unavailable()];
     const items = money.items || [];
     clearInvalid('money:');
@@ -476,11 +489,13 @@
     const name = moneyName(item);
     const edit = state.edits.money.get(item.id);
     const invalid = state.invalid.has(`money:${item.id}`);
+    const notes = moneyNotes(item);
+    const noteId = `money-note-${cssId(item.id)}`;
     const input = h('input', {
       class: `input data${invalid ? ' is-invalid' : ''}`, type: 'number', inputmode: 'numeric', step: '1',
       min: item.min ?? 0, max: moneyCeiling(item), value: String(moneyTarget(item)),
       'aria-label': t('money.newLabel', name), 'aria-invalid': invalid ? 'true' : null,
-      'aria-describedby': `money-msg-${cssId(item.id)}`,
+      'aria-describedby': notes.length ? `money-msg-${cssId(item.id)} ${noteId}` : `money-msg-${cssId(item.id)}`,
     });
     const message = h('div', { class: 'cell-messages', id: `money-msg-${cssId(item.id)}` });
     const showMessages = () => {
@@ -501,6 +516,7 @@
       if (!ok || value === item.value) state.edits.money.delete(item.id);
       else state.edits.money.set(item.id, { value });
       showMessages();
+      refreshMoneyRisk();
       renderSaveBar();
     });
     showMessages();
@@ -518,11 +534,10 @@
         onclick: () => { setMoney(item, { to: 'max' }); render(); },
       }, t('money.toMax'))),
     );
-    const notes = moneyNotes(item);
     if (!notes.length) return [row];
     row.classList.add('has-note');
     return [row, h('tr', { class: `money-note${edit ? ' is-changed' : ''}` },
-      h('td', { colspan: '7' }, notes))];
+      h('td', { colspan: '7', id: noteId }, notes))];
   }
 
   // The bank's BuckMe tier, and a balance the engine reads above that tier's limit (shown unclamped).
@@ -532,7 +547,10 @@
       notes.push(h('p', { class: 'small muted' }, t('money.tier', { tier: t(`tier.${item.tier}`) })));
     }
     if (item.kind === 'bank' && item.aboveLimit) {
-      notes.push(h('p', { class: 'small field-warn' }, t('money.aboveLimit', { max: num(item.max) })));
+      // With extra stacks on, a new amount can stay above the limit, so the "back within the limit" line goes.
+      const text = t('money.aboveLimit', { max: num(item.max) });
+      notes.push(h('p', { class: 'small field-warn' },
+        state.edits.moneyStacks ? text : `${text} ${t('money.aboveLimitFix')}`));
     }
     return notes;
   }
