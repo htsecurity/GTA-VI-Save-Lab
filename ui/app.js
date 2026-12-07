@@ -7,7 +7,7 @@
   const STRINGS = window.SAVE_LAB_STRINGS || { en: {}, es: {} };
   const LANGUAGES = ['en', 'es'];
   const LANG_KEY = 'save-lab-language';
-  const TABS = ['overview', 'money', 'cheats', 'characters', 'completion', 'stats', 'about'];
+  const TABS = ['overview', 'money', 'cheats', 'characters', 'outfits', 'completion', 'stats', 'about'];
   const PLAYERS = ['lucia', 'jason'];
   const CAPACITIES = ['healthmax', 'staminamax', 'meleestaminamax', 'specialabilitymax'];
   const LEVELS = ['muscle', 'cardio', 'focus'];
@@ -15,6 +15,12 @@
   const PROFILE_CLEAN = 0;
   // The engine's body value problems that the Max out attributes write repairs (levels.read body.problems).
   const BODY_REPAIRED = ['above_top', 'body_value'];
+  // The inspect report's outfit states (savelab/outfits.py): held, addable, addable once a slot is freed, and an add
+  // whose engine write would also change the unlock lists, which Save Lab refuses.
+  const OUTFIT_HAS = 'has';
+  const OUTFIT_CHANGES_UNLOCKS = 'changes_unlocks';
+  // The game's own name for an outfit a player saves (engine outfits.label_name), shown in the page's language.
+  const OUTFIT_DEFAULT_NAME = 'Outfit';
   const STATS_PAGE = 100;
   const SEARCH_DELAY = 200;
   const OPEN_ERRORS = new Set(['jsav_required', 'invalid_sections', 'section_overlaps', 'duplicate_section',
@@ -48,6 +54,7 @@
       cheatsAll: false, cheatPicks: new Set(), beforeEnding: false,
       money: new Map(), moneyStacks: false,
       maxAttributes: false, fullArmour: false, health: null, profiles: {},
+      outfits: Object.fromEntries(PLAYERS.map(who => [who, { add: new Set(), clear: new Set() }])),
       parts: new Set(), advanced: false, stats: new Map(),
     };
   }
@@ -191,6 +198,8 @@
     if (e.health !== null) character.health = e.health;
     if (e.fullArmour) character.fullArmour = true;
     if (Object.keys(character).length) plan.character = character;
+    const outfits = outfitsPlan();
+    if (Object.keys(outfits).length) plan.outfits = outfits;
     const parts = completionParts().map(part => part.key).filter(key => e.parts.has(key));
     if (parts.length) plan.completion = { parts };
     if (e.advanced && e.stats.size) {
@@ -209,6 +218,7 @@
     const c = plan.character || {};
     count += (c.maxAttributes ? 1 : 0) + (c.fullArmour ? 1 : 0) + ('health' in c ? 1 : 0);
     count += Object.keys(c.profiles || {}).length;
+    for (const edit of Object.values(plan.outfits || {})) count += edit.add.length + edit.clear.length;
     count += plan.completion?.parts.length || 0;
     count += plan.stats?.length || 0;
     return count;
@@ -367,7 +377,7 @@
 
   const PANELS = {
     overview: renderOverview, money: renderMoney, cheats: renderCheats, characters: renderCharacters,
-    completion: renderCompletion, stats: renderStats, about: renderAbout,
+    outfits: renderOutfits, completion: renderCompletion, stats: renderStats, about: renderAbout,
   };
 
   // ---------------------------------------------------------------- overview
@@ -766,6 +776,178 @@
           } }))));
     }
     return [head, cards, h('h3', { class: 'section-title' }, t('characters.edits')), h('div', { class: 'edits' }, ...edits)];
+  }
+
+  // ---------------------------------------------------------------- outfits
+
+  // The characters whose saved outfits the engine can read (no problem, a room), in the report's order.
+  function outfitCharacters() {
+    const section = state.report?.outfits;
+    if (isUnavailable(section)) return [];
+    return (section.characters || []).filter(c => PLAYERS.includes(c.key) && !c.problem && c.room);
+  }
+
+  // An outfit as the game names it, with its variant's words, as the service's preview does (outfits.display_name).
+  const outfitName = outfit => (outfit.variant ? `${outfit.name} (${outfit.variant.replace(/_/g, ' ')})` : outfit.name);
+
+  // How many outfits fit once the ticked slots are cleared: the service's rule (outfits.room_for). A Remove frees a
+  // slot and a place of the limit, so an outfit with no room becomes addable as a replace.
+  function outfitRoom(character, cleared) {
+    const room = character.room;
+    return Math.max(0, Math.min(room.empty + cleared, room.limit - room.inUse + cleared));
+  }
+
+  const isTrulyEmpty = slot => slot.empty && !slot.leftover;
+
+  // The ticked adds in the catalogue's order and the ticked clears in the save's order, with the slot each add goes
+  // into, placed as the service places them (outfits.placement): the truly empty slots in the save's order, then the
+  // slots the game emptied, then the slots this edit clears.
+  function outfitChoice(character) {
+    const edit = state.edits.outfits[character.key];
+    const adds = character.outfits.filter(outfit => edit.add.has(outfit.id)).map(outfit => outfit.id);
+    const clears = character.slots.filter(slot => edit.clear.has(slot.slot));
+    const targets = [
+      ...character.slots.filter(isTrulyEmpty),
+      ...character.slots.filter(slot => slot.leftover),
+      ...clears,
+    ];
+    return { adds, clears: clears.map(slot => slot.slot), place: new Map(adds.map((id, i) => [id, targets[i]])) };
+  }
+
+  // An add into a truly empty slot is tested on a PS5; one into a slot the game emptied, or a replace, is not.
+  const placeRisk = slot => (slot && isTrulyEmpty(slot) ? 'tested' : 'experimental');
+
+  // The service's rule (outfits.risk): Tested only when every add goes into a truly empty slot and nothing is cleared.
+  function outfitsRisk() {
+    const risky = outfitCharacters().some(character => {
+      const choice = outfitChoice(character);
+      return choice.clears.length > 0 || [...choice.place.values()].some(slot => placeRisk(slot) !== 'tested');
+    });
+    return risky ? 'experimental' : 'tested';
+  }
+
+  // {who: {add, clear}} for each character with a ticked add or Remove; Save Lab's service picks every slot itself.
+  function outfitsPlan() {
+    const plan = {};
+    for (const character of outfitCharacters()) {
+      const { adds, clears } = outfitChoice(character);
+      if (adds.length || clears.length) plan[character.key] = { add: adds, clear: clears };
+    }
+    return plan;
+  }
+
+  // Unticking a Remove can leave more adds than room: the last ones, in the catalogue's order, are unticked.
+  function fitOutfitAdds(character) {
+    const edit = state.edits.outfits[character.key];
+    for (const id of outfitChoice(character).adds.slice(outfitRoom(character, edit.clear.size))) edit.add.delete(id);
+  }
+
+  function placeText(slot) {
+    if (isTrulyEmpty(slot)) return t('outfits.goesInto', { number: slot.number });
+    if (slot.leftover) return t('outfits.goesIntoLeftover', { number: slot.number });
+    return t('outfits.replaces', { number: slot.number });
+  }
+
+  // What a slot holds, as the preview says it (changes.slot_text).
+  function slotName(slot, offered) {
+    if (slot.leftover) return t('outfits.leftover');
+    if (slot.empty) return t('outfits.empty');
+    if (offered.has(slot.outfit)) return outfitName(offered.get(slot.outfit));
+    if (slot.name === OUTFIT_DEFAULT_NAME) return t('outfits.defaultName');
+    return slot.name || t('outfits.saved');
+  }
+
+  function outfitItem(character, outfit, choice, room) {
+    const edit = state.edits.outfits[character.key];
+    const id = `outfit-add-${character.key}-${cssId(outfit.id)}`;
+    const held = outfit.state === OUTFIT_HAS;
+    const blocked = outfit.state === OUTFIT_CHANGES_UNLOCKS;
+    const ticked = !held && !blocked && edit.add.has(outfit.id);
+    const full = !held && !blocked && !ticked && choice.adds.length >= room;
+    const slot = ticked ? choice.place.get(outfit.id) : null;
+    let note = null;
+    if (held) note = t('outfits.has');
+    else if (blocked) note = t('outfits.changesUnlocks');
+    else if (full) note = t('outfits.noRoom');
+    else if (slot) note = placeText(slot);
+    const box = h('input', {
+      type: 'checkbox', id, checked: held || ticked, disabled: held || blocked || full,
+      'aria-describedby': note ? `${id}-note` : null,
+      onchange: event => {
+        if (event.target.checked) edit.add.add(outfit.id); else edit.add.delete(outfit.id);
+        render();
+      },
+    });
+    return h('li', { class: held || blocked || full ? 'is-off' : null },
+      h('label', {}, box, h('span', {}, outfitName(outfit))),
+      slot ? badge(placeRisk(slot), `outfit-${cssId(outfit.id)}`) : null,
+      note ? h('span', { class: 'small muted', id: `${id}-note` }, note) : null);
+  }
+
+  function slotItem(character, slot, choice, offered) {
+    const who = character.key;
+    const edit = state.edits.outfits[who];
+    const name = slotName(slot, offered);
+    const incoming = [...choice.place].find(([, target]) => target === slot)?.[0];
+    const cleared = edit.clear.has(slot.slot);
+    let control = null;
+    if (slot.worn) {
+      control = h('span', { class: 'small muted' }, t('outfits.worn'));
+    } else if (slot.removable) {
+      control = h('label', { class: 'outfit-remove' },
+        h('input', { type: 'checkbox', id: `outfit-clear-${who}-${cssId(slot.slot)}`, checked: cleared,
+          'aria-label': t('outfits.removeLabel', { number: slot.number, who: playerName(who), name }),
+          onchange: event => {
+            if (event.target.checked) edit.clear.add(slot.slot);
+            else { edit.clear.delete(slot.slot); fitOutfitAdds(character); }
+            render();
+          } }),
+        h('span', {}, t('outfits.remove')));
+    }
+    return h('li', { class: cleared || incoming ? 'is-changed' : null },
+      h('span', { class: 'outfit-slot-number small muted data' }, t('outfits.slotNumber', { number: slot.number })),
+      h('span', { class: `outfit-slot-name${slot.empty ? ' muted' : ''}` }, name,
+        incoming ? h('span', { class: 'small' }, t('outfits.incoming', { name: outfitName(offered.get(incoming)) }))
+          : null),
+      control);
+  }
+
+  function outfitCard(character) {
+    const who = character.key;
+    const title = h('h3', {}, playerName(who));
+    if (character.problem || !character.room) {
+      return h('section', { class: 'card', 'aria-label': playerName(who) }, title, unavailable());
+    }
+    const choice = outfitChoice(character);
+    const room = outfitRoom(character, choice.clears.length);
+    const offered = new Map(character.outfits.map(outfit => [outfit.id, outfit]));
+    const roomLine = [t('outfits.room', { free: num(character.room.free), limit: num(character.room.limit) }),
+      character.room.leftovers > 0 ? t('outfits.leftovers', { n: num(character.room.leftovers) }) : null]
+      .filter(Boolean).join(' ');
+    const outfits = character.outfits.length
+      ? h('ul', { class: 'outfit-list', 'aria-label': t('outfits.offered') },
+        ...character.outfits.map(outfit => outfitItem(character, outfit, choice, room)))
+      : h('p', { class: 'small muted' }, t('outfits.none'));
+    return h('section', { class: 'card', 'aria-label': playerName(who) }, title,
+      h('p', { class: 'muted' }, roomLine),
+      h('h4', {}, t('outfits.offered')), outfits,
+      h('h4', { class: 'outfit-heading' }, h('span', {}, t('outfits.slots')),
+        badge('experimental', `outfits-remove-${who}`)),
+      h('ul', { class: 'outfit-slots', 'aria-label': t('outfits.slots') },
+        ...character.slots.map(slot => slotItem(character, slot, choice, offered))));
+  }
+
+  function renderOutfits() {
+    const section = state.report.outfits;
+    const head = panelHead(t('outfits.title'), badge(outfitsRisk(), 'outfits'));
+    if (isUnavailable(section)) return [head, unavailable()];
+    const characters = (section.characters || []).filter(character => PLAYERS.includes(character.key));
+    return [head,
+      h('p', { class: 'hint' }, t('outfits.hint')),
+      h('p', { class: 'small muted' }, t('outfits.riskHint')),
+      // The names are the game's own English ones; only the Spanish page needs to say so.
+      state.lang === 'es' ? h('p', { class: 'small muted' }, t('outfits.namesNote')) : null,
+      h('div', { class: 'cards' }, ...characters.map(outfitCard))];
   }
 
   // ---------------------------------------------------------------- completion

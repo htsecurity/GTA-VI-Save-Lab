@@ -388,7 +388,7 @@ test('the page makes no network requests', async ({ page }) => {
   const remote = [];
   page.on('request', request => { if (!request.url().startsWith('file:')) remote.push(request.url()); });
   await openSave(page);
-  for (const name of ['Money', 'Cheats', 'Characters', 'Completion', 'Stats', 'About']) {
+  for (const name of ['Money', 'Cheats', 'Characters', 'Outfits', 'Completion', 'Stats', 'About']) {
     await page.getByRole('tab', { name }).click();
   }
   expect(remote).toEqual([]);
@@ -838,4 +838,199 @@ test('the Cheats tab warns that using a cheat turns off saving and trophies', as
   await expect(page.getByText('turns off saving and trophies for that session')).toBeVisible();
   await page.getByRole('combobox').first().selectOption('es');
   await expect(page.getByText('desactiva el guardado y los trofeos')).toBeVisible();
+});
+
+// ---------------------------------------------------------------- outfits
+
+const CHANGES_UNLOCKS_EN = "Not offered on this save: adding it would also change the game's unlock lists, which Save Lab "
+  + "doesn't do yet.";
+const CHANGES_UNLOCKS_ES = 'No disponible en esta partida: añadirlo cambiaría también las listas de desbloqueo del juego, '
+  + 'y Save Lab aún no lo hace.';
+
+async function openOutfits(page, options = {}) {
+  await openSave(page, options);
+  await page.getByRole('tab', { name: 'Outfits' }).click();
+}
+
+const character = (page, name) => page.getByRole('region', { name });
+
+test('outfits tab lists tested outfits per character', async ({ page }) => {
+  await openOutfits(page);
+  const tabs = await page.getByRole('tab').allTextContents();
+  expect(tabs.indexOf('Outfits')).toBe(tabs.indexOf('Characters') + 1);
+  expect(tabs.indexOf('Completion')).toBe(tabs.indexOf('Outfits') + 1);
+  const lucia = character(page, 'Lucía');
+  await expect(lucia.getByText('2 of 10 saved-outfit slots free · 1 emptied by the game')).toBeVisible();
+  await expect(lucia.getByRole('checkbox', { name: 'Dock Worker (hood up)' })).toBeEnabled();
+  await expect(lucia.getByRole('checkbox', { name: 'Dock Worker (hood down)' })).toBeEnabled();
+  await expect(lucia.getByRole('checkbox', { name: 'Beach Day' })).toBeEnabled();
+  const held = lucia.getByRole('checkbox', { name: 'Night Shift', exact: true });
+  await expect(held).toBeDisabled();
+  await expect(held).toBeChecked();
+  await expect(held).toHaveAccessibleDescription('In this save');
+  // Saved slots keep the report's numbers; the worn one has no Remove toggle.
+  await expect(lucia.getByRole('checkbox', { name: 'Remove slot 3 (Lucía): Gym Kit' })).toBeEnabled();
+  await expect(lucia.getByRole('checkbox', { name: /Remove slot 2 / })).toHaveCount(0);
+  await expect(lucia.getByText('Worn now')).toBeVisible();
+  const jason = character(page, 'Jason');
+  await expect(jason.getByText('0 of 10 saved-outfit slots free')).toBeVisible();
+  await expect(jason.getByText('emptied by the game')).toHaveCount(0);
+  await expect(jason.getByRole('checkbox', { name: 'Work Boots' })).toBeDisabled();
+  await expect(jason.getByRole('checkbox', { name: 'Marina Run' })).toBeDisabled();
+  await expect(page.getByTestId('risk-outfits')).toHaveText('Tested');
+  await expect(page.getByText("Outfit names are the game's own English names")).toHaveCount(0);
+});
+
+test('ticking beyond free room is disabled with the reason', async ({ page }) => {
+  await openOutfits(page);
+  const lucia = character(page, 'Lucía');
+  await lucia.getByRole('checkbox', { name: 'Dock Worker (hood up)' }).check();
+  await lucia.getByRole('checkbox', { name: 'Beach Day' }).check();
+  const third = lucia.getByRole('checkbox', { name: 'Dock Worker (hood down)' });
+  await expect(third).toBeDisabled();
+  await expect(third).toHaveAccessibleDescription(
+    'No free slot left. Untick an outfit, or remove a saved outfit to make room.');
+  // Both adds go into the truly empty slots, in the save's order, never the leftover (slot 4).
+  await expect(lucia.getByText('Goes into slot 5')).toBeVisible();
+  await expect(lucia.getByText('Goes into slot 8')).toBeVisible();
+  await expect(page.getByTestId('risk-outfits')).toHaveText('Tested');
+  await expect(page.getByTestId('risk-outfit-l-dock-up')).toHaveText('Tested');
+  await expect(page.getByTestId('risk-outfit-l-beach')).toHaveText('Tested');
+  await lucia.getByRole('checkbox', { name: 'Beach Day' }).uncheck();
+  await expect(third).toBeEnabled();
+  await expect(page.locator('.save-count')).toHaveText('1 change');
+});
+
+test('an outfit whose add would change the unlock lists is not offered, with the reason', async ({ page }) => {
+  await openOutfits(page);
+  const box = character(page, 'Lucía').getByRole('checkbox', { name: 'Road Trip' });
+  await expect(box).toBeDisabled();
+  await expect(box).not.toBeChecked();
+  await expect(box).toHaveAccessibleDescription(CHANGES_UNLOCKS_EN);
+  await expect(page.getByText(CHANGES_UNLOCKS_EN)).toBeVisible();
+  await page.getByLabel('Language').selectOption('es');
+  await expect(page.getByText(CHANGES_UNLOCKS_ES)).toBeVisible();
+});
+
+test('an add into a leftover shows an Experimental badge', async ({ page }) => {
+  await openOutfits(page, { outfitsLeftoverRoom: true });
+  const lucia = character(page, 'Lucía');
+  await lucia.getByRole('checkbox', { name: 'Dock Worker (hood up)' }).check();
+  await expect(page.getByTestId('risk-outfits')).toHaveText('Tested');
+  await lucia.getByRole('checkbox', { name: 'Beach Day' }).check();
+  // Catalogue order decides: the first add takes the truly empty slot 5, the second the leftover in slot 4.
+  await expect(page.getByTestId('risk-outfit-l-dock-up')).toHaveText('Tested');
+  await expect(page.getByTestId('risk-outfit-l-beach')).toHaveText('Experimental');
+  await expect(lucia.getByText('Goes into slot 4, which the game emptied')).toBeVisible();
+  await expect(page.getByTestId('risk-outfits')).toHaveText('Experimental');
+});
+
+test('remove marks the edit Experimental', async ({ page }) => {
+  await openOutfits(page);
+  await character(page, 'Lucía').getByRole('checkbox', { name: 'Remove slot 3 (Lucía): Gym Kit' }).check();
+  await expect(page.getByTestId('risk-outfits')).toHaveText('Experimental');
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect((await lastSave(page)).plan).toEqual({ outfits: { lucia: { add: [], clear: ['880274e1'] } } });
+});
+
+test('an add into a cleared slot is a replace and Experimental', async ({ page }) => {
+  await openOutfits(page);
+  const jason = character(page, 'Jason');
+  const boots = jason.getByRole('checkbox', { name: 'Work Boots' });
+  await expect(boots).toHaveAccessibleDescription(
+    'No free slot left. Untick an outfit, or remove a saved outfit to make room.');
+  await jason.getByRole('checkbox', { name: 'Remove slot 3 (Jason): Fishing Day' }).check();
+  await boots.check();
+  await expect(jason.getByText('Replaces the outfit in slot 3')).toBeVisible();
+  await expect(page.getByTestId('risk-outfit-j-boots')).toHaveText('Experimental');
+  await expect(jason.getByRole('checkbox', { name: 'Marina Run' })).toBeDisabled();
+  await expect(page.getByTestId('risk-outfits')).toHaveText('Experimental');
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect((await lastSave(page)).plan).toEqual({ outfits: { jason: { add: ['j-boots'], clear: ['880274e1'] } } });
+});
+
+test('unticking a Remove drops the adds that no longer fit', async ({ page }) => {
+  await openOutfits(page);
+  const jason = character(page, 'Jason');
+  const remove = jason.getByRole('checkbox', { name: 'Remove slot 3 (Jason): Fishing Day' });
+  await remove.check();
+  await jason.getByRole('checkbox', { name: 'Work Boots' }).check();
+  await remove.uncheck();
+  await expect(jason.getByRole('checkbox', { name: 'Work Boots' })).not.toBeChecked();
+  await expect(page.locator('.save-count')).toHaveText('No changes yet');
+});
+
+test('outfits plan is sent', async ({ page }) => {
+  await openOutfits(page);
+  const lucia = character(page, 'Lucía');
+  // Ticked out of catalogue order: the plan lists the adds in the catalogue's order and the clears in the save's.
+  await lucia.getByRole('checkbox', { name: 'Beach Day' }).check();
+  await lucia.getByRole('checkbox', { name: 'Remove slot 7 (Lucía): Outfit' }).check();
+  await lucia.getByRole('checkbox', { name: 'Remove slot 3 (Lucía): Gym Kit' }).check();
+  await lucia.getByRole('checkbox', { name: 'Dock Worker (hood up)' }).check();
+  await expect(page.locator('.save-count')).toHaveText('4 changes');
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect((await lastSave(page)).plan).toEqual({
+    outfits: { lucia: { add: ['l-dock-up', 'l-beach'], clear: ['880274e1', 'ca6379ea'] } },
+  });
+});
+
+test('outfits problem shows not available for that character only', async ({ page }) => {
+  await openOutfits(page, { outfitsProblem: true });
+  await expect(character(page, 'Jason')).toContainText('Not available for this save');
+  await expect(character(page, 'Jason').getByRole('checkbox')).toHaveCount(0);
+  const lucia = character(page, 'Lucía');
+  await expect(lucia).not.toContainText('Not available for this save');
+  await lucia.getByRole('checkbox', { name: 'Beach Day' }).check();
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect((await lastSave(page)).plan).toEqual({ outfits: { lucia: { add: ['l-beach'], clear: [] } } });
+});
+
+test('an outfits section the engine cannot read is unavailable on its own', async ({ page }) => {
+  await openOutfits(page, { unavailable: ['outfits'] });
+  await expect(page.getByRole('tabpanel')).toContainText('Not available for this save');
+  await expect(page.getByRole('tabpanel').getByRole('checkbox')).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect((await lastSave(page)).plan).toEqual({ cheats: 'all' });
+});
+
+test('outfits: Spanish labels', async ({ page }) => {
+  await openOutfits(page, { outfitsLeftoverRoom: true });
+  await page.getByLabel('Language').selectOption('es');
+  await expect(page.getByRole('tab', { name: 'Conjuntos' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByText('Los nombres de los conjuntos son los del juego, en inglés.')).toBeVisible();
+  const lucia = character(page, 'Lucía');
+  await expect(lucia.getByText('2 de 10 huecos de conjuntos guardados libres · vaciados por el juego: 1')).toBeVisible();
+  // Names stay the game's English ones; the game's default name reads "Conjunto".
+  await expect(lucia.getByRole('checkbox', { name: 'Ya está en esta partida' })).toHaveCount(0);
+  await expect(lucia.getByRole('checkbox', { name: 'Night Shift', exact: true })).toHaveAccessibleDescription('Ya está en esta partida');
+  await expect(lucia.getByRole('checkbox', { name: 'Quitar hueco 7 (Lucía): Conjunto' })).toBeEnabled();
+  await expect(lucia.getByText('Puesto ahora')).toBeVisible();
+  await lucia.getByRole('checkbox', { name: 'Dock Worker (hood up)' }).check();
+  await lucia.getByRole('checkbox', { name: 'Beach Day' }).check();
+  await expect(lucia.getByText('Va al hueco 5', { exact: true })).toBeVisible();
+  await expect(lucia.getByText('Va al hueco 4, que vació el juego')).toBeVisible();
+  await expect(page.getByTestId('risk-outfits')).toHaveText('Experimental');
+  await expect(lucia.getByRole('checkbox', { name: 'Dock Worker (hood down)' })).toHaveAccessibleDescription(
+    'No quedan huecos libres. Desmarca un conjunto o quita un conjunto guardado para hacer sitio.');
+  await expect(character(page, 'Jason').getByText('0 de 10 huecos de conjuntos guardados libres')).toBeVisible();
+  await character(page, 'Jason').getByRole('checkbox', { name: 'Quitar hueco 3 (Jason): Fishing Day' }).check();
+  await character(page, 'Jason').getByRole('checkbox', { name: 'Work Boots' }).check();
+  await expect(character(page, 'Jason').getByText('Sustituye al conjunto del hueco 3')).toBeVisible();
+});
+
+test('outfits: keyboard focus stays on a ticked outfit after the page redraws', async ({ page }) => {
+  await openOutfits(page);
+  const box = character(page, 'Lucía').getByRole('checkbox', { name: 'Beach Day' });
+  await box.focus();
+  await page.keyboard.press('Space');
+  await expect(box).toBeChecked();
+  await expect(box).toBeFocused();
+  const remove = character(page, 'Lucía').getByRole('checkbox', { name: 'Remove slot 3 (Lucía): Gym Kit' });
+  await remove.focus();
+  await page.keyboard.press('Space');
+  await expect(remove).toBeChecked();
+  await expect(remove).toBeFocused();
 });

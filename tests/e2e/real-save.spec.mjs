@@ -14,7 +14,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const REAL_SAVE = process.env.SAVE_LAB_REAL_SAVE;
 const APP = process.env.SAVE_LAB_APP;
 const SHOTS = process.env.SAVE_LAB_E2E_SHOTS;
-const TABS = ['Overview', 'Money', 'Characters', 'Completion', 'Cheats', 'Stats', 'About'];
+const TABS = ['Overview', 'Money', 'Characters', 'Outfits', 'Completion', 'Cheats', 'Stats', 'About'];
 
 test.skip(!REAL_SAVE, 'Set SAVE_LAB_REAL_SAVE to a decrypted story save to run the end-to-end test.');
 
@@ -43,11 +43,14 @@ const stubDialogs = (open, save) => app.evaluate(({ dialog }, paths) => {
   dialog.showSaveDialog = async () => ({ canceled: false, filePath: paths.save });
 }, { open, save });
 
+const cssId = value => String(value).replace(/[^A-Za-z0-9_-]/g, '_');
+const luciaOutfits = report => (report.outfits?.characters || []).find(character => character.key === 'lucia');
+
 async function shoot(name) {
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: true });
 }
 
-test('open, edit money, completion and cheats, save, and read the copy back', async () => {
+test('open, edit money, outfits, completion and cheats, save, and read the copy back', async () => {
   const input = path.join(work, 'story.jsav');
   const output = path.join(work, 'story-edited.jsav');
   await stubDialogs(input, output);
@@ -65,6 +68,13 @@ test('open, edit money, completion and cheats, save, and read the copy back', as
 
   await page.getByRole('tab', { name: 'Money' }).click();
   await page.getByRole('button', { name: 'All to max' }).click();
+  // One outfit for Lucía, when she has room and an outfit Save Lab offers to add (ui/app.js names its checkbox).
+  const lucia = luciaOutfits(before);
+  const added = lucia?.room?.free > 0 ? lucia.outfits.find(outfit => outfit.state === 'add') : null;
+  if (added) {
+    await page.getByRole('tab', { name: 'Outfits' }).click();
+    await page.locator(`#outfit-add-lucia-${cssId(added.id)}`).check();
+  }
   await page.getByRole('tab', { name: 'Completion' }).click();
   await page.getByRole('button', { name: 'Select tested parts' }).click();
   await page.getByRole('tab', { name: 'Cheats' }).click();
@@ -81,8 +91,23 @@ test('open, edit money, completion and cheats, save, and read the copy back', as
   }, output);
 
   expect(after.cheats.unlocked).toBe(after.cheats.known);
-  expect(after.completion.now).toBeGreaterThan(before.completion.now);
+  // A save whose tested parts were already done keeps its figure: it must not drop, and every tested part must read
+  // complete, i.e. applying them again to the copy changes no byte (the save's sha256 stays the opened file's).
+  expect(after.completion.now).toBeGreaterThanOrEqual(before.completion.now);
+  const tested = after.completion.parts.filter(part => part.available && part.risk === 'tested').map(part => part.key);
+  if (tested.length) {
+    const opened = await page.evaluate(file => window.saveLab.call('open', { path: file }), output);
+    const again = await page.evaluate(([plan, file]) => window.saveLab.call('save', { plan, output: file }),
+      [{ completion: { parts: tested } }, path.join(work, 'story-again.jsav')]);
+    expect(again.sha256).toBe(opened.sha256);
+  }
   for (const item of after.money.items) expect(item.value).toBe(item.max);
+  if (added) {
+    const now = luciaOutfits(after).outfits.find(outfit => outfit.id === added.id);
+    expect(now.state).toBe('has');
+  } else {
+    test.info().annotations.push({ type: 'outfits', description: 'Lucía has no room or no outfit to add: step skipped' });
+  }
   expect(problems).toEqual([]);
 });
 

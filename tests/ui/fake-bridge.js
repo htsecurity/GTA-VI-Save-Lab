@@ -59,6 +59,59 @@
     })),
   };
 
+  // Saved outfits, as the service's inspect report gives them (savelab/outfits.py): slots in the save's order, numbered
+  // 1-10 as the game lists them (the hidden slot left out), made-up ids, slot keys and names.
+  const slot = (number, key, held = {}) => ({
+    slot: key, number, outfit: null, name: null, empty: false, worn: false, leftover: false, removable: true, ...held,
+  });
+  const EMPTY = { name: null, empty: true, removable: false };
+  const LEFTOVER = { name: 'Old Look', empty: true, leftover: true, removable: false };
+  const SAVED = { name: 'Outfit' };
+  // outfitsLeftoverRoom: Lucía's slot 8 holds an outfit and her hidden slot is empty, so her room (2) is one truly
+  // empty slot and one the game emptied: a second add lands in the leftover.
+  const LUCIA_SLOTS = [
+    slot(1, '563e915a', { outfit: 'l-night', name: 'Night Shift' }),
+    slot(2, '6d89bedc', { ...SAVED, worn: true, removable: false }),
+    slot(3, '880274e1', { name: 'Gym Kit' }),
+    slot(4, '9c0b9d3b', LEFTOVER),
+    slot(5, '9dc7a0b3', EMPTY),
+    slot(6, 'b8a05664', SAVED),
+    slot(7, 'ca6379ea', SAVED),
+    slot(8, 'd2f1a0c4', options.outfitsLeftoverRoom ? SAVED : EMPTY),
+    slot(9, 'e5b7c913', SAVED),
+    slot(10, 'f0a8d6e2', SAVED),
+  ];
+  const LUCIA_ROOM = options.outfitsLeftoverRoom
+    ? { free: 2, empty: 2, leftovers: 1, inUse: 8, over: false, limit: 10 }
+    : { free: 2, empty: 3, leftovers: 1, inUse: 8, over: false, limit: 10 };
+  const JASON_SLOTS = [
+    slot(1, '563e915a', SAVED),
+    slot(2, '6d89bedc', { ...SAVED, worn: true, removable: false }),
+    slot(3, '880274e1', { name: 'Fishing Day' }),
+    ...['9c0b9d3b', '9dc7a0b3', 'b8a05664', 'ca6379ea', 'd2f1a0c4', 'e5b7c913', 'f0a8d6e2']
+      .map((key, i) => slot(i + 4, key, SAVED)),
+  ];
+  const outfit = (id, name, variant, state, at = null) => ({ id, name, variant, state, slot: at });
+  const LUCIA_OUTFITS = {
+    key: 'lucia', name: 'Lucía', problem: null, room: LUCIA_ROOM, slots: LUCIA_SLOTS,
+    outfits: [
+      outfit('l-night', 'Night Shift', null, 'has', '563e915a'),
+      outfit('l-dock-up', 'Dock Worker', 'hood_up', 'add'),
+      outfit('l-dock-down', 'Dock Worker', 'hood_down', 'add'),
+      outfit('l-beach', 'Beach Day', null, 'add'),
+      outfit('l-road', 'Road Trip', null, 'changes_unlocks'),
+    ],
+  };
+  // outfitsProblem: the engine can't read Jason's saved outfits; Lucía stays editable.
+  const JASON_OUTFITS = options.outfitsProblem
+    ? { key: 'jason', name: 'Jason', problem: 'outfits_layout', room: null, outfits: [], slots: [] }
+    : {
+      key: 'jason', name: 'Jason', problem: null, slots: JASON_SLOTS,
+      room: { free: 0, empty: 0, leftovers: 0, inUse: 10, over: false, limit: 10 },
+      outfits: [outfit('j-boots', 'Work Boots', null, 'no_room'), outfit('j-marina', 'Marina Run', null, 'no_room')],
+    };
+  const OUTFITS = { characters: [LUCIA_OUTFITS, JASON_OUTFITS] };
+
   const STATS = [
     { key: 'sp0:workouts', label: 'Workouts done', owner: 'lucia', type: 'int', value: 12 },
     { key: 'sp0:workout_time', label: 'Workout time (hours)', owner: 'jason', type: 'float', value: 3.5 },
@@ -86,6 +139,7 @@
       world: { clock: { hour: 14, minute: 5 }, health: 180, healthMax: 250, armour: 20, armourMax: 100 },
       cheats: { unlocked: 3, known: 62, completed_trackers: 3, before_ending: false, entries: CHEATS },
       money: options.money ?? MONEY,
+      outfits: OUTFITS,
       completion: COMPLETION,
       stats: { total: STATS.length },
       limits: { profileMin: -100, profileMax: 4, healthMax: 250 },
