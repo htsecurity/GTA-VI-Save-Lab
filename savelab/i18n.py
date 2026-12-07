@@ -117,6 +117,29 @@ MESSAGES = {
                         'Balances of 0 aren’t stored in the save, so they aren’t listed. Get a little money in the '
                         'game, save, and open the save again to edit them.'),
     'section_unavailable': ('No disponible para este guardado.', 'Not available for this save.'),
+    'outfits_list': ('outfits debe ser un objeto {{"lucia"?: {{"add"?: [ids], "clear"?: [huecos]}}, "jason"?: {{...}}}}, '
+                     'con cada id y cada hueco una sola vez.',
+                     'outfits must be an object {{"lucia"?: {{"add"?: [ids], "clear"?: [slots]}}, "jason"?: {{...}}}}, '
+                     'with each id and slot once.'),
+    'unknown_outfit': ('Save Lab no ofrece el conjunto {id} para {who} en este guardado: solo ofrece los conjuntos '
+                       'probados en una PS5, y solo cuando puede leer los conjuntos e inventario del personaje.',
+                       'Save Lab doesn’t offer the outfit {id} for {who} in this save: it only offers the outfits '
+                       'tested on a PS5, and only when it can read the character’s outfits and inventory.'),
+    'outfit_slot_not_removable': ('El hueco de conjunto {slot} de {who} no se puede vaciar: solo se quita un conjunto '
+                                  'guardado en un hueco que el juego muestra y que el personaje no lleva puesto.',
+                                  '{who}’s outfit slot {slot} can’t be emptied: only a saved outfit in a slot the game '
+                                  'lists, and that the character isn’t wearing, can be removed.'),
+    'outfit_already_saved': ('{who} ya tiene el conjunto {name} en este guardado.',
+                             '{who} already has the outfit {name} in this save.'),
+    'outfit_no_room': ('{who} tiene sitio para {room} conjuntos guardados más y el plan añade {count}. Quita '
+                       'alguno o vacía antes un hueco.',
+                       '{who} has room for {room} more saved outfits, and the plan adds {count}. Take some out, or '
+                       'empty a slot first.'),
+    'outfits_verification': ('Los conjuntos guardados de {who} no coinciden con lo previsto tras el cambio, así que no '
+                             'se ha escrito nada.',
+                             '{who}’s saved outfits don’t read back as planned, so nothing was written.'),
+    'outfits_changed_unlocks': ('Los cambios de conjuntos alteraron datos de desbloqueo.',
+                                'Outfit changes altered unlock data.'),
     'completion_parts': ('completion.parts debe ser "tested" o una lista de nombres de partes.',
                          'completion.parts must be "tested" or a list of part names.'),
     'unknown_completion_part': ('Parte de completado desconocida: {part}.', 'Unknown completion part: {part}.'),
@@ -168,6 +191,9 @@ MESSAGES = {
     'plan_unknown_money': ('Este guardado no tiene el saldo {id}. Vuelve a leer la partida para ver sus saldos.',
                            'This save has no balance {id}. Read the save again to list its balances.'),
     'change_bank': ('Cuenta bancaria', 'Bank account'),
+    'change_outfit_slot': ('Hueco de conjunto {number} ({owner})', 'Saved outfit slot {number} ({owner})'),
+    'change_outfit_empty': ('Vacío', 'Empty'),
+    'change_outfit_saved': ('Conjunto guardado', 'Saved outfit'),
     'change_savings': ('Ahorros familiares', 'Family Savings'),
     'change_cash': ('Efectivo ({owner})', 'Cash ({owner})'),
     'change_completion': ('100 % de completado', '100% completion'),

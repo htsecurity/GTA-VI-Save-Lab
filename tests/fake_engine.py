@@ -317,8 +317,181 @@ def completion_apply(data, choices):
     return pack_save(sections), [{'what': 'completion', 'step': part} for part in choices]
 
 
+# Saved outfits, in the shape engine v1.54.0's outfits.read gives them. The slot keys and their order are the engine's
+# (outfitdata.OUTFIT_SLOTS in the save's order, a1205245 the hidden sixth); the outfits, names and records are made up.
+OUTFITS = 0x9653B39D
+OUTFIT_SLOTS = ('563e915a', '6d89bedc', '880274e1', '9c0b9d3b', '9dc7a0b3', 'a1205245', 'b8a05664', 'ca6379ea',
+                'e251a9c6', 'fd375f91', 'fefd631d')
+HIDDEN_SLOT = 'a1205245'
+OUTFIT_LIMIT = 10
+# The catalogue: per outfit its character, name, variant, source slot, and whether it is tested on a PS5 or a story one.
+OUTFIT_CATALOGUE = (
+    {'id': 'l-a', 'who': 'lucia', 'name': 'Night Shift', 'variant': None, 'slot': '563e915a', 'tested': True},
+    {'id': 'l-b', 'who': 'lucia', 'name': 'Dock Worker', 'variant': 'hood_up', 'slot': '6d89bedc', 'tested': True},
+    {'id': 'l-c', 'who': 'lucia', 'name': 'Dock Worker', 'variant': 'hood_down', 'slot': '880274e1', 'tested': True},
+    {'id': 'l-d', 'who': 'lucia', 'name': 'Beach Day', 'variant': None, 'slot': '9c0b9d3b', 'tested': True},
+    {'id': 'l-e', 'who': 'lucia', 'name': 'Road Trip', 'variant': None, 'slot': '9dc7a0b3', 'tested': True},
+    {'id': 'l-u', 'who': 'lucia', 'name': 'Untested Look', 'variant': None, 'slot': 'b8a05664', 'tested': False},
+    # A story outfit marked tested here (no real one is), so the story filter is what leaves it out.
+    {'id': 'l-s', 'who': 'lucia', 'name': 'Story Look', 'variant': None, 'slot': 'ca6379ea', 'tested': True,
+     'story': True},
+    {'id': 'j-a', 'who': 'jason', 'name': 'Fishing Trip', 'variant': None, 'slot': '563e915a', 'tested': True},
+    {'id': 'j-b', 'who': 'jason', 'name': 'Work Boots', 'variant': None, 'slot': '6d89bedc', 'tested': True},
+    {'id': 'j-c', 'who': 'jason', 'name': 'Swamp Run', 'variant': None, 'slot': '880274e1', 'tested': True},
+    {'id': 'j-u', 'who': 'jason', 'name': 'Untested Coat', 'variant': None, 'slot': 'b8a05664', 'tested': False},
+)
+OUTFIT_BY_ID = {outfit['id']: outfit for outfit in OUTFIT_CATALOGUE}
+# A slot's record: None (the empty record), {'outfit': id} (a catalogue outfit), {'label': name} (an outfit the player
+# saved, 'Outfit'), {'label': name, 'leftover': True} (a name the game left with no garments) or {'unknown': True}.
+SAVED = {'label': 'Outfit'}
+# Lucía: free 2, empty 3 (one a leftover), 8 in use (the hidden slot among them); slot 5 unknown, slot 7 worn.
+LUCIA_SLOTS = ({'outfit': 'l-a'}, SAVED, None, {'label': 'Nudist', 'leftover': True}, {'unknown': True}, SAVED,
+               SAVED, SAVED, None, SAVED, SAVED)
+# Jason: every listed slot in use (10), the hidden one empty: free 0, not over.
+JASON_SLOTS = ({'outfit': 'j-a'}, SAVED, SAVED, SAVED, SAVED, None, SAVED, SAVED, SAVED, SAVED, SAVED)
+
+
+def outfit_character(slots, worn=None, problem=None, items_problem=None):
+    return {'slots': dict(zip(OUTFIT_SLOTS, slots)), 'worn': worn, 'problem': problem, 'itemsProblem': items_problem}
+
+
+def outfits_fixture(lucia=None, jason=None, base=None):
+    """fixture() (or base) with a saved-outfits section: by default Lucía's and Jason's slots above, Lucía wearing
+    slot 7 (b8a05664)."""
+    sections = unpack_save(base or fixture())
+    sections[OUTFITS] = {
+        'lucia': lucia or outfit_character(LUCIA_SLOTS, worn='b8a05664'),
+        'jason': jason or outfit_character(JASON_SLOTS),
+    }
+    return pack_save(sections)
+
+
+def outfit_vacant(record):
+    return record is None or bool(record.get('leftover'))
+
+
+def outfit_slot_entry(number, slot, record, worn):
+    record = record or {}
+    return {'slot': slot, 'number': number, 'empty': outfit_vacant(record or None), 'has': record.get('outfit'),
+            'listed': slot != HIDDEN_SLOT, 'leftover': bool(record.get('leftover')), 'worn': slot == worn,
+            'unknown': bool(record.get('unknown')), 'pieces': 0 if outfit_vacant(record or None) else 3,
+            'label': None, 'labelName': None if record.get('unknown') else (
+                OUTFIT_BY_ID[record['outfit']]['name'] if 'outfit' in record else record.get('label')),
+            'flag': 0, 'kits': [], 'trunkPieces': []}
+
+
+def outfit_room(slots):
+    vacant = [slot for slot, record in slots.items() if outfit_vacant(record)]
+    empty = len([slot for slot in vacant if slot != HIDDEN_SLOT])
+    in_use = len(OUTFIT_SLOTS) - len(vacant)
+    return {'free': max(0, min(empty, OUTFIT_LIMIT - in_use)), 'empty': empty, 'inUse': in_use,
+            'over': in_use > OUTFIT_LIMIT,
+            'leftovers': sum(1 for record in slots.values() if record and record.get('leftover'))}
+
+
+def outfit_entries(who, slots, room):
+    held = {record['outfit']: slot for slot, record in slots.items() if record and 'outfit' in record} \
+        if slots is not None else {}
+    entries = []
+    for number, outfit in enumerate([o for o in OUTFIT_CATALOGUE if o['who'] == who], 1):
+        at = held.get(outfit['id'])
+        state = None if room is None else 'has' if at else 'add' if room['free'] else 'slot_in_use'
+        entry = {'id': outfit['id'], 'name': outfit['name'], 'variant': outfit['variant'], 'number': number,
+                 'slot': outfit['slot'], 'src': 'leonida' if outfit['tested'] else 'mega', 'tested': outfit['tested'],
+                 'state': state, 'at': at, 'garments': []}
+        if outfit.get('story'):
+            entry['story'] = True
+        entries.append(entry)
+    return entries
+
+
+def outfits_read(data):
+    """Like outfits.read: per character its room, its outfits with their state and slot, and its 11 outfit slots. A save
+    with no saved-outfits section reads as outfits_layout for both characters, as the engine's does."""
+    section = unpack_save(data).get(OUTFITS)
+    characters = []
+    for who, name in (('lucia', 'Lucia'), ('jason', 'Jason')):
+        saved = (section or {}).get(who) or {'problem': 'outfits_layout'}
+        problem = saved.get('problem')
+        slots = None if problem else saved['slots']
+        room = None if problem else outfit_room(slots)
+        character = {'key': who, 'name': name, 'problem': problem, 'problemDetail': None,
+                     'itemsProblem': saved.get('itemsProblem'), 'items': 10, 'itemsFree': 5000,
+                     **(room or dict.fromkeys(('free', 'empty', 'inUse', 'over', 'leftovers'))),
+                     'unknownSlots': None if problem else [
+                         {'slot': slot, 'number': n, 'pieces': 3}
+                         for n, (slot, record) in enumerate(slots.items(), 1) if record and record.get('unknown')],
+                     'outfitSlots': None if problem else [
+                         outfit_slot_entry(n, slot, record, saved.get('worn'))
+                         for n, (slot, record) in enumerate(slots.items(), 1)],
+                     'outfits': outfit_entries(who, slots, room)}
+        characters.append(character)
+    return {'feature': 'outfits', 'characters': characters, 'slots': len(OUTFIT_SLOTS), 'limit': OUTFIT_LIMIT,
+            'itemLimit': 4095, 'itemMax': 5328, 'risk': 'experimental'}
+
+
+def outfit_choice(choice):
+    """Like outfits._choice: per character {'add', 'clear', 'place'}; a place into the hidden slot is not offered, and a
+    place for an outfit not added is a bad request."""
+    parsed = {}
+    for who, spec in choice.items():
+        add, clear, place = spec.get('add', []), spec.get('clear', []), spec.get('place', {})
+        if any(OUTFIT_BY_ID.get(i, {}).get('who') != who for i in add):
+            raise SaveError('not_offered')
+        if any(slot not in OUTFIT_SLOTS for slot in [*clear, *place.values()]) or HIDDEN_SLOT in place.values():
+            raise SaveError('not_offered')
+        if set(place) - set(add) or len(set(place.values())) != len(place):
+            raise SaveError('bad_request')
+        order = [o['id'] for o in OUTFIT_CATALOGUE if o['id'] in add]
+        parsed[who] = (order, list(clear), dict(place))
+    return parsed
+
+
+def outfit_plan(slots, adds, clears, places):
+    """Like outfits._plan: the places first, then the other adds into the first free listed slot while fewer than the
+    limit are filled. An outfit held already, or one with no room, is skipped without an error."""
+    target = {slot: None for slot in clears}
+    vacant = [slot for slot in OUTFIT_SLOTS if slot in clears or outfit_vacant(slots[slot])]
+    free = [slot for slot in vacant if slot != HIDDEN_SLOT and not (slots[slot] or {}).get('unknown')]
+    held = {record['outfit'] for slot, record in slots.items() if slot not in clears and record and 'outfit' in record}
+    filled = len(OUTFIT_SLOTS) - len(vacant)
+    for outfit in adds:
+        slot = places.get(outfit)
+        if slot is None:
+            options = [s for s in free if s not in places.values()]
+            slot = options[0] if options and filled < OUTFIT_LIMIT else None
+        else:
+            replace = not outfit_vacant(slots[slot])  # it held an outfit and is being cleared: always allowed
+            slot = slot if slot in free and (replace or filled < OUTFIT_LIMIT) else None
+        if outfit in held or slot is None:
+            continue
+        free.remove(slot)
+        filled += 1
+        held.add(outfit)
+        target[slot] = {'outfit': outfit}
+    return target
+
+
+def outfits_apply(data, choice):
+    """Like outfits.apply: clears and adds, the worn slot never cleared, and adds that don't fit silently skipped."""
+    sections = unpack_save(data)
+    log = []
+    for who, (adds, clears, places) in outfit_choice(choice).items():
+        saved = sections[OUTFITS][who]
+        if saved.get('problem'):
+            raise SaveError('outfits_layout')
+        clears = [slot for slot in clears if slot != saved.get('worn')]
+        target = outfit_plan(saved['slots'], adds, clears, places)
+        saved['slots'].update(target)
+        added = [(record['outfit'], slot) for slot, record in target.items() if record]
+        log.append({'what': 'outfits', 'label': f'Saved outfits added ({who})', 'character': who,
+                    'outfits': [i for i, _ in added], 'slots': [slot for _, slot in added],
+                    'cleared': [slot for slot, record in target.items() if record is None]})
+    return pack_save(sections), log
+
+
 def savedit_apply(data, edits, world_apply=attributes_apply):
-    """Like savedit.apply: money first, then stats, then Completion, then the world edits."""
+    """Like savedit.apply: money first, then stats, then the saved outfits, then Completion, then the world edits."""
     log = []
     if edits.get('money'):
         data, money_log = money_patch(data, edits['money'])
@@ -326,6 +499,9 @@ def savedit_apply(data, edits, world_apply=attributes_apply):
     if edits.get('stats'):
         data, stats_log = stats_apply(data, edits['stats'])
         log = [*log, *stats_log]
+    if edits.get('outfits'):
+        data, outfits_log = outfits_apply(data, edits['outfits'])
+        log = [*log, *outfits_log]
     if edits.get('completion'):
         data, completion_log = completion_apply(data, edits['completion'])
         log = [*log, *completion_log]
@@ -505,6 +681,7 @@ def make_engine():
         growth=SimpleNamespace(MAX=100, SEC=PLAYER, CAPACITY=CAP_MAX, read=lambda data: stats_read(
             data, 'growth', 'capacities', lambda value: {'value': value, 'consistent': True})),
         levels=SimpleNamespace(LEVEL_MAX=LEVEL_MAX, CHAR_MAX=CHAR_MAX, read=levels_read),
+        outfits=SimpleNamespace(read=outfits_read, apply=outfits_apply),
         money=SimpleNamespace(scan=money_scan, SEC_INV=MONEY, SEC_STAT=STATS, _load=money_load, _sec=money_section,
                               _inventory=money_inventory, _account=money_account),
         player=SimpleNamespace(METER_FULL=100, SKILL_MAX=99, PROFILE_MIN=-100.0, PROFILE_MAX=4.0,

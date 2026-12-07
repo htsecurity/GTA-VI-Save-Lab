@@ -12,7 +12,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from savelab import completion, money, stats
+from savelab import completion, money, outfits, stats
 from savelab.errors import LabError, call_engine, short_cause
 
 
@@ -21,7 +21,8 @@ CHEAT_COUNT = 62
 INPUT_LIMIT = 128 * 1024 * 1024
 MAX_CHEAT_NAME = 100
 
-PLAN_KEYS = ('cheats', 'allowBeforeEnding', 'character', 'money', 'moneyStacks', 'completion', 'stats', 'advanced')
+PLAN_KEYS = ('cheats', 'allowBeforeEnding', 'character', 'money', 'moneyStacks', 'outfits', 'completion', 'stats',
+             'advanced')
 # Accepted by the schema, implemented by later releases; rejected while present. Every key is implemented now.
 RESERVED_PLAN_KEYS = ()
 CHARACTER_KEYS = ('maxAttributes', 'fullArmour', 'health', 'profiles')
@@ -178,6 +179,7 @@ def inspect(story, engine, list_cheats=False):
         'cheats': cheats_section(cheats_or_none(data, engine), list_cheats),
     }
     report['money'] = isolated(money.read_money, data, engine)
+    report['outfits'] = isolated(outfits.read_outfits, data, engine)
     report['completion'] = isolated(completion.read_completion, data, engine)
     report['stats'] = isolated(stats.read_summary, data, engine)
     report['limits'] = engine_limits(engine)
@@ -230,7 +232,8 @@ def validate_plan(plan, engine):
 
     Schema (every key optional): cheats ('all' or names/IDs), allowBeforeEnding, character with
     maxAttributes, fullArmour, health and profiles {jason, lucia}, money ([{id, value}] or [{id, to: 'max'}]),
-    moneyStacks, completion ({parts: [part, ...] | 'tested'}), and stats ([{key, value}], experimental raw stat
+    moneyStacks, outfits ({lucia?: {add?: [ids], clear?: [slots]}, jason?: ...}; checked against the save by apply),
+    completion ({parts: [part, ...] | 'tested'}), and stats ([{key, value}], experimental raw stat
     edits) with advanced, which must be true for any stats edit.
     """
     valid = plan_object(plan, 'plan', PLAN_KEYS + RESERVED_PLAN_KEYS)
@@ -252,6 +255,8 @@ def validate_plan(plan, engine):
         valid['cheats'] = check_cheats(valid['cheats'])
     if 'money' in valid:
         valid['money'] = money.check_plan(valid['money'])
+    if 'outfits' in valid:
+        valid['outfits'] = outfits.check_shape(valid['outfits'])
     if 'completion' in valid:
         valid['completion'] = completion.check_plan(valid['completion'], engine)
     if 'stats' in valid:
@@ -261,8 +266,9 @@ def validate_plan(plan, engine):
 
     if valid.get('allowBeforeEnding') and 'cheats' not in valid:
         raise LabError('before_ending_requires_cheats')
-    if not ('cheats' in valid or valid.get('money') or valid.get('completion', {}).get('parts') or valid.get('stats')
-            or character.get('maxAttributes') or character.get('fullArmour') or 'health' in character or profiles):
+    if not ('cheats' in valid or valid.get('money') or outfits.has_edits(valid.get('outfits'))
+            or valid.get('completion', {}).get('parts') or valid.get('stats') or character.get('maxAttributes')
+            or character.get('fullArmour') or 'health' in character or profiles):
         raise LabError('no_edits')
     if 'profiles' in character:
         character['profiles'] = profiles
@@ -412,6 +418,20 @@ def apply_money(data, story, cheats, plan, engine):
     return result, log, (before, targets)
 
 
+def apply_outfits(data, story, cheats, choice, engine):
+    """Add and clear saved outfits on top of data (choice from outfits.check_plan), check that every outfit slot reads
+    back as planned and that unlocks, cheats and balances are untouched, and return (bytes, log). An add's catalogue
+    garments go into the character's inventory; no balance may move."""
+    balances = isolated(money.scan_items, data, engine)
+    result, log = call_engine(engine.savedit.apply, data, {'outfits': choice})
+    if parse_story(result, engine) != story.unlocks or cheats_or_none(result, engine) != cheats:
+        raise LabError('outfits_changed_unlocks')
+    outfits.verify(data, result, choice, engine)
+    if isinstance(balances, list):
+        money.verify(money.scan_items(result, engine), balances, {})
+    return result, log
+
+
 def apply_completion(data, story, cheats, parts, engine, alone=False):
     """Complete whole parts on top of data, check the 100% figure and that unlocks, cheats and balances are untouched,
     and return (bytes, log). The one change allowed in the unlock lists is the one engine v1.54.0 makes for activities2
@@ -449,47 +469,61 @@ def apply_stats(data, entries, engine):
     return result, log
 
 
+def verify_earlier(result, world, money_check, outfits_check, engine):
+    """After a step, the edits of the steps before it still read back: the character edits, the balances and the
+    saved outfits (outfits_check is (the bytes the outfits step started from, its choice))."""
+    verify_world(result, world, engine)
+    if money_check:
+        money.verify(money.scan_items(result, engine), *money_check)
+    if outfits_check:
+        outfits.verify(outfits_check[0], result, outfits_check[1], engine)
+
+
 def apply(story, plan, engine):
     """Apply a plan to a copy of the story bytes, verify every written value, and return (bytes, log).
 
-    Order: character, money, completion, cheats, then stats last, so an explicit stat edit is the value left in the
-    save; each later step checks again that the earlier edits still read back. Cheats are compared before and after
-    every step even on a save whose cheat table the engine can't read: it must stay unreadable, and a plan asking for
-    cheats on it is refused (cheats_unavailable). An autosave the game couldn't read is refused last."""
+    Order: character, money, outfits, completion, cheats, then stats last, so an explicit stat edit is the value left
+    in the save; each later step checks again that the earlier edits still read back. The outfits are checked against
+    the save before anything is written (outfits.check_plan), since the engine skips an add that doesn't fit without an
+    error. Cheats are compared before and after every step even on a save whose cheat table the engine can't read: it
+    must stay unreadable, and a plan asking for cheats on it is refused (cheats_unavailable). An autosave the game
+    couldn't read is refused last."""
     plan = validate_plan(plan, engine)
     cheats = cheats_or_none(story.data, engine)
     if 'cheats' in plan and cheats is None:
         raise LabError(CHEATS_UNAVAILABLE)
+    choice = (outfits.check_plan(outfits.read_outfits(story.data, engine), plan['outfits'])
+              if outfits.has_edits(plan.get('outfits')) else None)
     result = story.data
     log = []
     world = build_world(story.data, plan.get('character', {}), engine)
     if world:
         result, log = apply_world(story, cheats, world, engine)
-    money_check = None
+    money_check = outfits_check = None
     if plan.get('money'):
         result, money_log, money_check = apply_money(result, story, cheats, plan, engine)
         log = [*log, *money_log]
-        verify_world(result, world, engine)
+        verify_earlier(result, world, None, None, engine)
+    if choice:
+        before_outfits = result
+        result, outfits_log = apply_outfits(result, story, cheats, choice, engine)
+        log = [*log, *outfits_log]
+        verify_earlier(result, world, money_check, None, engine)
+        outfits_check = (before_outfits, choice)
     parts = plan.get('completion', {}).get('parts')
     if parts:
-        alone = not (world or plan.get('money') or 'cheats' in plan or plan.get('stats'))
+        alone = not (world or plan.get('money') or choice or 'cheats' in plan or plan.get('stats'))
         result, completion_log = apply_completion(result, story, cheats, parts, engine, alone)
         log = [*log, *completion_log]
-        verify_world(result, world, engine)
-        if money_check:
-            money.verify(money.scan_items(result, engine), *money_check)
+        verify_earlier(result, world, money_check, outfits_check, engine)
     if 'cheats' in plan:
         result, cheat_log = apply_cheats(result, cheats, plan, engine)
         log = [*log, *cheat_log]
-        verify_world(result, world, engine)
-        if money_check:
-            money.verify(money.scan_items(result, engine), *money_check)
+        verify_earlier(result, world, money_check, outfits_check, engine)
     if plan.get('stats'):
         result, stats_log = apply_stats(result, plan['stats'], engine)
         log = [*log, *stats_log]
-        verify_world(result, world, engine)
-        if money_check:
-            money.verify(money.scan_items(result, engine), *money_check)
+        verify_earlier(result, world, money_check, outfits_check, engine)
     check_autosave(story, result, engine)
     return result, log
 

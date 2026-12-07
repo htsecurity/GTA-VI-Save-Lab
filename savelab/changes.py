@@ -1,14 +1,14 @@
 """What a plan changes, for the editor's preview: [{label, from, to}], read from the save before and after the plan.
 
-Rows follow the order core.apply edits in: character (the engine's own 'world' log lines), money, completion, cheats,
-then stats. Nothing here writes a file.
+Rows follow the order core.apply edits in: character (the engine's own 'world' log lines), money, saved outfits (a
+row per slot an add went into or a clear emptied), completion, cheats, then stats. Nothing here writes a file.
 """
 
-from savelab import completion, core, money, stats
+from savelab import completion, core, money, outfits, stats
 from savelab.i18n import translate
 
 
-OWNER_NAMES = {'lucia': 'Lucía', 'jason': 'Jason'}
+OWNER_NAMES = outfits.OWNER_NAMES
 
 
 def row(label, before, after):
@@ -32,6 +32,34 @@ def money_rows(before, after, entries, engine, language):
     now = {money.account_key(item): item for item in money.scan_items(after, engine)}
     return [row(money_label(was[entry['id']], language), was[entry['id']]['value'],
                 now[money.account_key(was[entry['id']])]['value']) for entry in entries]
+
+
+def slot_text(entry, offered, language):
+    """What an outfit slot holds, as the preview says it: Empty, the outfit's name (with its variant) or the name the
+    game shows for the slot, else "Saved outfit"."""
+    if entry['empty'] and not entry['leftover']:
+        return translate(language, 'change_outfit_empty')
+    if entry['outfit'] in offered:
+        return outfits.display_name(offered[entry['outfit']])
+    return entry['name'] or translate(language, 'change_outfit_saved')
+
+
+def outfit_rows(before, after, value, engine, language):
+    """A row per slot the outfits edit touched, in the save's order: what it held before and what it holds now."""
+    was = {c['key']: c for c in outfits.read_outfits(before, engine)['characters']}
+    now = {c['key']: c for c in outfits.read_outfits(after, engine)['characters']}
+    choice = outfits.check_plan({'characters': list(was.values())}, value)
+    rows = []
+    for who, edit in choice.items():
+        touched = {*edit['clear'], *edit['place'].values()}
+        offered = {o['id']: o for o in was[who]['outfits']}
+        after_slots = {entry['slot']: entry for entry in now[who]['slots']}
+        for entry in was[who]['slots']:
+            if entry['slot'] in touched:
+                label = translate(language, 'change_outfit_slot', number=entry['number'], owner=OWNER_NAMES[who])
+                rows.append(row(label, slot_text(entry, offered, language),
+                                slot_text(after_slots[entry['slot']], offered, language)))
+    return rows
 
 
 def cheat_rows(before, after, plan, engine, language):
@@ -60,6 +88,8 @@ def describe(before, after, plan, log, engine, language):
     rows = world_rows(log)
     if plan.get('money'):
         rows = [*rows, *money_rows(before, after, plan['money'], engine, language)]
+    if outfits.has_edits(plan.get('outfits')):
+        rows = [*rows, *outfit_rows(before, after, plan['outfits'], engine, language)]
     if plan.get('completion', {}).get('parts'):
         rows = [*rows, row(translate(language, 'change_completion'), completion.figure(before, engine),
                            completion.figure(after, engine))]
