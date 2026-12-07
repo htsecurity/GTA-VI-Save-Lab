@@ -17,7 +17,7 @@ import {
   editorPageUrl, encodeRequest, freeOutputPath, isAllowedNavigation, missingResources, pythonExecutable, pythonPath,
   runtimeTarget, serviceCaller, serviceSpawnSpec, toBridgeError,
 } from '../desktop/shell-core.mjs';
-import { TARGETS, buildLock, fetchPython } from '../scripts/fetch-python.mjs';
+import { TARGETS, buildLock, fetchPython, httpDownload } from '../scripts/fetch-python.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tempDir = () => realpathSync(mkdtempSync(path.join(tmpdir(), 'save lab ñ ')));
@@ -428,6 +428,37 @@ test('fetch-python refuses an archive whose bytes differ from the pinned hash', 
   const tampered = async (url, dest) => { await download(url, dest); if (!url.endsWith('SHA256SUMS')) writeFileSync(dest, 'evil', { flag: 'a' }); };
   await assert.rejects(fetchPython({ target: 'mac-arm64', lock, outRoot, download: tampered }), /SHA-256/);
   assert.deepEqual(existsSync(outRoot) ? readdirSync(outRoot) : [], []);
+});
+
+function fakeFetch(statuses) {
+  const calls = [];
+  const fetchImpl = async (url) => {
+    const status = statuses[calls.push(url) - 1];
+    if (status === 'network') throw new TypeError('fetch failed');
+    return new Response(status === 200 ? 'ok' : null, { status });
+  };
+  return { calls, fetchImpl };
+}
+
+test('fetch-python retries a download that fails with a network error or a 5xx/6xx, then writes the file', async () => {
+  const dest = path.join(tempDir(), 'SHA256SUMS');
+  const { calls, fetchImpl } = fakeFetch(['network', 503, 618, 200]);
+  const waits = [];
+  await httpDownload('https://example.invalid/SHA256SUMS', dest, { fetchImpl, delays: [1, 2, 3], wait: async (ms) => { waits.push(ms); }, log: () => {} });
+  assert.equal(calls.length, 4);
+  assert.deepEqual(waits, [1, 2, 3]);
+  assert.equal(readFileSync(dest, 'utf8'), 'ok');
+});
+
+test('fetch-python gives up after the last retry, and does not retry a 404', async () => {
+  const dest = path.join(tempDir(), 'archive');
+  const quiet = { delays: [1, 2], wait: async () => {}, log: () => {} };
+  const flaky = fakeFetch([502, 502, 502, 200]);
+  await assert.rejects(httpDownload('https://example.invalid/a', dest, { ...quiet, fetchImpl: flaky.fetchImpl }), /Download failed \(502\)/);
+  assert.equal(flaky.calls.length, 3);
+  const missing = fakeFetch([404, 200]);
+  await assert.rejects(httpDownload('https://example.invalid/b', dest, { ...quiet, fetchImpl: missing.fetchImpl }), /Download failed \(404\)/);
+  assert.equal(missing.calls.length, 1);
 });
 
 test('fetch-python refuses an unknown target', async () => {

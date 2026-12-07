@@ -43,10 +43,28 @@ export function buildLock(release, sumsText) {
   return lock;
 }
 
-async function httpDownload(url, dest) {
-  const response = await fetch(url, { redirect: 'follow' });
-  if (!response.ok) throw new Error(`Download failed (${response.status}) for ${url}`);
+// GitHub release downloads fail now and then with a 5xx (or a non-standard 6xx) that a retry fixes.
+const RETRY_DELAYS_MS = [2000, 5000, 15000];
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const isRetryable = (error) => error.status === undefined || error.status === 408 || error.status === 429 || error.status >= 500;
+
+async function downloadOnce(url, dest, fetchImpl) {
+  const response = await fetchImpl(url, { redirect: 'follow' });
+  if (!response.ok) throw Object.assign(new Error(`Download failed (${response.status}) for ${url}`), { status: response.status });
   await pipeline(Readable.fromWeb(response.body), createWriteStream(dest));
+}
+
+/** Download url to dest. Network errors, 408, 429 and 5xx+ are retried after each delay; other HTTP errors fail at once. */
+export async function httpDownload(url, dest, { fetchImpl = fetch, delays = RETRY_DELAYS_MS, wait = sleep, log = console.warn } = {}) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await downloadOnce(url, dest, fetchImpl);
+    } catch (error) {
+      if (attempt >= delays.length || !isRetryable(error)) throw error;
+      log(`${error.message}; retrying in ${delays[attempt] / 1000} s`);
+      await wait(delays[attempt]);
+    }
+  }
 }
 
 async function sha256File(file) {

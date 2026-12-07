@@ -75,12 +75,12 @@ class EngineVendorTest(unittest.TestCase):
                 self.assertEqual(imports & FORBIDDEN_IMPORTS, set())
 
     def test_lock_lists_every_reachable_module(self):
-        self.assertEqual(set(json.loads((ROOT / 'engine-sha256.json').read_text())), lock_engine.reachable(ENGINE))
+        self.assertEqual(set(json.loads((ROOT / 'engine-sha256.json').read_text(encoding='utf-8'))), lock_engine.reachable(ENGINE))
 
     def test_attribution_files_are_vendored(self):
-        notice = (ROOT / 'vendor/save-garage/NOTICE').read_text()
+        notice = (ROOT / 'vendor/save-garage/NOTICE').read_text(encoding='utf-8')
         self.assertIn('ADDITIONAL TERMS', notice)
-        self.assertIn('Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)', (ROOT / 'README.md').read_text())
+        self.assertIn('Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)', (ROOT / 'README.md').read_text(encoding='utf-8'))
 
 
 if __name__ == '__main__':
