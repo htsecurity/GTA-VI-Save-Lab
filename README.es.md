@@ -23,7 +23,7 @@
 Save Lab edita en tu ordenador partidas de historia **descifradas**. Lleva su propio Python y el motor de edición de Save Garage 1.54.0, así que no hay que instalar nada más. Cada edición lleva la etiqueta **Probado** o **Experimental**.
 
 > [!NOTE]
-> **En qué punto está.** Save Lab 1.1 se ha probado de principio a fin con copias de partidas reales en un Mac (abrir, editar, guardar la copia y volver a leerla). Todavía no se ha cargado en una PS5 una copia guardada por Save Lab 1.1. Partidas editadas antes con el motor de Save Garage, en una versión anterior, sí se cargaron y funcionaron en nuestra PS5 (el dinero y las partes del 100 %). Guarda una copia de seguridad de tu partida.
+> **En qué punto está.** Save Lab 1.1 se ha probado de principio a fin con copias de partidas reales en un Mac (abrir, editar, guardar la copia y volver a leerla). Todavía no se ha cargado en una PS5 una copia guardada por Save Lab 1.1. Partidas editadas antes con el motor de Save Garage, en una versión anterior, sí se cargaron y funcionaron en nuestra PS5 (el dinero y las partes del 100 %). En esa prueba no aparecieron los trucos. Guarda una copia de seguridad de tu partida.
 
 ⭐ Si te ha servido, una estrella ayuda a que otros jugadores lo encuentren.
 
@@ -158,8 +158,6 @@ El contenedor `sdimg_…` se usa para la transferencia en la consola; Save Lab e
 [HTransferPS5](https://github.com/htsecurity/HTransferPS5) ([versiones](https://github.com/htsecurity/HTransferPS5/releases)) es nuestra aplicación complementaria (estas funciones necesitan la 0.3.1 o posterior). Guarda una biblioteca local de tus partidas de PS5: importa una descarga de GarlicTransfer, la verifica con SHA-256 y exporta copias. Además instala GarlicTransfer 0.4.5 en macOS, y trae guías paso a paso para recibir y enviar, un pequeño editor de historia de GTA VI (necesita Python 3.10+) y Buscar guardados. Está probada a mano en macOS; las versiones de Windows y Linux se compilan en CI. Si te resulta útil, puedes darle una estrella en GitHub.
 
 ## Edita tu partida
-
-![Qué puedes editar: dinero, partes del progreso al 100 %, Jason y Lucía, estadísticas y desbloqueo de trucos, cada uno con su etiqueta Probado o Experimental](docs/images/what-you-can-edit-es.png)
 
 1. **Abre.** Pulsa **Abrir partida** (o arrastra el archivo a la pantalla de apertura) y elige el **archivo JSAV de historia descifrado**. Los contenedores `sdimg_…` cifrados, los archivos ASAV sin descodificar y cualquier otro archivo se rechazan con «Esto no es una partida de historia de GTA VI descifrada», y no se ofrece nada que editar. ¿Aún no tienes el archivo? Mira [Obtener una partida descifrada](#obtener-una-partida-descifrada), más arriba.
 2. **Elige los cambios** en las pestañas. Todavía no se escribe nada.
@@ -365,7 +363,7 @@ python3 save_lab.py --lang es edit "./SARC0004" --output "./SARC0004-atributos" 
 | `--full-armour` | Rellena el blindaje y añade el chaleco que cada personaje ya tenga (va al inventario). |
 | `--jason-profile` / `--lucia-profile` | Fija la puntuación de perfil criminal de cada personaje. El motor acepta valores de `-100` a `4`. |
 
-`0` es la puntuación limpia y un punto de partida para comprobar la valoración **Profesional** (Professional). Cuanto más negativa es la puntuación, más sube el perfil criminal. Según las notas de Save Garage v1.54.0, una PS5 mostró **Profesional** (Professional) para Jason con `4`, y **Curtido** (Hardened) con puntuaciones de unos `-27` a `-24.2`. Los umbrales de **Violento** (Violent), **Psicópata** (Psycho) e **Irredimible** (Irredeemable) no están confirmados, y las etiquetas pueden variar según el idioma del juego. Para reproducir una valoración como **Violento** (Violent), ejecuta `inspect` sobre otra partida tuya con esa valoración, anota `players.jason.profile` o `players.lucia.profile`, aplica la puntuación al mismo personaje en una copia de prueba y comprueba la valoración en el juego. [Documentación de Save Garage](https://github.com/NotHGM/save-garage) · [Referencia del editor de NinjaSaves](https://ninjasaves.com/cheats/grand-theft-auto-vi-ppsa38500)
+`0` es la puntuación limpia. Cuanto más alta, mejor: las notas de Save Garage v1.54.0 sitúan **Profesional** (Professional) en `4` (una PS5 lo mostró para Jason). Cuanto más negativa es la puntuación, más sube el perfil criminal. Según esas notas, una PS5 mostró **Curtido** (Hardened) con puntuaciones de unos `-27` a `-24.2`. Los umbrales de **Violento** (Violent), **Psicópata** (Psycho) e **Irredimible** (Irredeemable) no están confirmados, y las etiquetas pueden variar según el idioma del juego. Para reproducir una valoración como **Violento** (Violent), ejecuta `inspect` sobre otra partida tuya con esa valoración, anota `players.jason.profile` o `players.lucia.profile`, aplica la puntuación al mismo personaje en una copia de prueba y comprueba la valoración en el juego. [Documentación de Save Garage](https://github.com/NotHGM/save-garage) · [Referencia del editor de NinjaSaves](https://ninjasaves.com/cheats/grand-theft-auto-vi-ppsa38500)
 
 </details>
 

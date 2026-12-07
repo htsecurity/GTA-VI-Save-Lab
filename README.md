@@ -23,7 +23,7 @@
 Save Lab edits **decrypted** story saves on your computer. It brings its own Python and the Save Garage 1.54.0 editing engine, so there is nothing else to install. Every edit is labelled **Tested** or **Experimental**.
 
 > [!NOTE]
-> **Where things stand.** Save Lab 1.1 was tested end to end on copies of real saves on a Mac (open, edit, save the copy, read it back). A copy saved by Save Lab 1.1 has not been loaded on a PS5 yet. Earlier edited saves made with Save Garage's engine, in an older version, did load and work on our PS5 (money and 100% checklist parts). Keep a backup of your save.
+> **Where things stand.** Save Lab 1.1 was tested end to end on copies of real saves on a Mac (open, edit, save the copy, read it back). A copy saved by Save Lab 1.1 has not been loaded on a PS5 yet. Earlier edited saves made with Save Garage's engine, in an older version, did load and work on our PS5 (money and 100% checklist parts). Cheats did not show up in that test. Keep a backup of your save.
 
 ⭐ If Save Lab helped you, a star helps other players find it.
 
@@ -158,8 +158,6 @@ The `sdimg_…` container is used to transfer the save to the console; Save Lab 
 [HTransferPS5](https://github.com/htsecurity/HTransferPS5) ([releases](https://github.com/htsecurity/HTransferPS5/releases)) is our companion app (these features need 0.3.1 or later). It keeps a local library of your PS5 saves: import a GarlicTransfer download, verify it with SHA-256, and export copies. It also installs GarlicTransfer 0.4.5 on macOS, and has step-by-step receive and send guides, a small GTA VI story editor (needs Python 3.10+) and Find saves. It is tested by hand on macOS; the Windows and Linux builds are built in CI. If you find it helpful, you can star it on GitHub.
 
 ## Edit your save
-
-![What you can edit: money, 100% checklist parts, Jason and Lucía, stats and cheat unlocks, each labelled Tested or Experimental](docs/images/what-you-can-edit-en.png)
 
 1. **Open.** Click **Open save** (or drop the file on the Open screen) and pick the **decrypted JSAV story file**. Encrypted `sdimg_…` containers, undecoded ASAV files and other files are refused with "This isn't a decrypted GTA VI story save", and nothing is offered for editing. No file yet? See [Get a decrypted save](#get-a-decrypted-save) above.
 2. **Pick your edits** on the tabs. Nothing is written yet.
@@ -359,7 +357,7 @@ python3 save_lab.py edit "./SARC0004" --output "./SARC0004-attributes" --max-att
 | `--full-armour` | Refills armour and adds the vest each character already owns (it goes into the inventory). |
 | `--jason-profile` / `--lucia-profile` | Sets an individual criminal profile score. The engine accepts values from `-100` to `4`. |
 
-`0` is the clean score and a starting point for checking the **Professional** rating. More negative scores raise the criminal profile. Save Garage's v1.54.0 notes say a PS5 showed **Professional** for Jason at `4`, and **Hardened** for scores from about `-27` to `-24.2`. The thresholds for **Violent**, **Psycho**, and **Irredeemable** aren't confirmed, and the labels may vary with the game language. To reproduce a rating such as **Violent**, run `inspect` on another save of yours with that rating, record `players.jason.profile` or `players.lucia.profile`, apply the score to the same character in a test copy, and check the rating in game. [Save Garage documentation](https://github.com/NotHGM/save-garage) · [NinjaSaves editor reference](https://ninjasaves.com/cheats/grand-theft-auto-vi-ppsa38500)
+`0` is the clean score. Higher is better: Save Garage's v1.54.0 notes put **Professional** at `4` (a PS5 showed it for Jason). More negative scores raise the criminal profile. The same notes say a PS5 showed **Hardened** for scores from about `-27` to `-24.2`. The thresholds for **Violent**, **Psycho**, and **Irredeemable** aren't confirmed, and the labels may vary with the game language. To reproduce a rating such as **Violent**, run `inspect` on another save of yours with that rating, record `players.jason.profile` or `players.lucia.profile`, apply the score to the same character in a test copy, and check the rating in game. [Save Garage documentation](https://github.com/NotHGM/save-garage) · [NinjaSaves editor reference](https://ninjasaves.com/cheats/grand-theft-auto-vi-ppsa38500)
 
 </details>
 

@@ -14,10 +14,13 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'docs', 'screenshots'));
 const PAGE_URL = `${pathToFileURL(path.join(ROOT, 'ui', 'index.html')).href}?bridge=fake`;
 const VIEWPORT = { width: 1280, height: 800 };
-// Taller, so Lucía's offered outfits and her saved-outfit slots fit above the sticky save bar.
-const OUTFITS_VIEWPORT = { width: 1280, height: 1000 };
+// Tall enough that the whole Outfits panel, with all ten of Lucía's saved-outfit slots, sits above the sticky save
+// bar in both languages (Spanish has an extra note and longer hints, so it needs the most room).
+const OUTFITS_VIEWPORT = { width: 1280, height: 1300 };
 const SCALE = 2;
 const MAX_BYTES = 400 * 1024;
+// The two tall Outfits shots carry more detail than the 1280x800 ones, so they get a higher cap.
+const OUTFITS_MAX_BYTES = 512 * 1024;
 const PREVIEW_TIMEOUT_MS = 10_000;
 const NO_FIGURE = '—';
 const BRIDGE_OPTIONS = JSON.parse(process.env.SAVELAB_FAKE_BRIDGE_OPTIONS || '{}');
@@ -51,11 +54,11 @@ const SHOTS = [
   { file: 'cheats.png', tab: 'Cheats' },
   // Taller, so the first edit's hint isn't cut off behind the sticky save bar.
   { file: 'characters.png', tab: 'Characters', viewport: { width: 1280, height: 900 } },
-  { file: 'outfits.png', tab: 'Outfits', viewport: OUTFITS_VIEWPORT, prepare: tickOneOutfit },
+  { file: 'outfits.png', tab: 'Outfits', viewport: OUTFITS_VIEWPORT, maxBytes: OUTFITS_MAX_BYTES, prepare: tickOneOutfit },
   { file: 'overview-dark.png', tab: 'Overview', colorScheme: 'dark' },
   { file: 'es-money.png', tab: 'Dinero', locale: 'es-ES', open: 'Abrir partida' },
   { file: 'es-outfits.png', tab: 'Conjuntos', locale: 'es-ES', open: 'Abrir partida', viewport: OUTFITS_VIEWPORT,
-    prepare: tickOneOutfit },
+    maxBytes: OUTFITS_MAX_BYTES, prepare: tickOneOutfit },
 ];
 
 async function take(browser, shot) {
@@ -80,8 +83,8 @@ async function take(browser, shot) {
 }
 
 // Checked before writing, so a failed shot never leaves an oversize or empty PNG behind.
-function check(name, image) {
-  if (image.length === 0 || image.length > MAX_BYTES) throw new Error(`${name} is ${image.length} bytes (limit ${MAX_BYTES})`);
+function check(name, image, maxBytes = MAX_BYTES) {
+  if (image.length === 0 || image.length > maxBytes) throw new Error(`${name} is ${image.length} bytes (limit ${maxBytes})`);
   return image.length;
 }
 
@@ -91,7 +94,7 @@ async function main() {
   try {
     for (const shot of SHOTS) {
       const image = await take(browser, shot);
-      const bytes = check(shot.file, image);
+      const bytes = check(shot.file, image, shot.maxBytes);
       const file = path.join(OUT, shot.file);
       writeFileSync(file, image);
       console.log(`${file}  ${Math.round(bytes / 1024)} KB`);
