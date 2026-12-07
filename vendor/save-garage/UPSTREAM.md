@@ -45,6 +45,16 @@ Save Lab never sends a `teleport`, `garage` or `guns` edit and never calls those
 files are not vendored: `ui/art` is pictures of Rockstar's game, not GPL code, and the map grid is only needed by the
 Teleport map.
 
+## Tested completion parts
+
+Save Lab labels four Completion parts Tested: gyms, discoveries, meditation and fencing. The v1.54.0 README's
+Completion status says "gym memberships and map discoveries confirmed in game too". Meditation and fencing were
+confirmed in game in the v1.36.2 notes and are not named again. Before the bump, each of the four parts was applied
+with both engines to temporary copies of 13 real saves (52 runs): the v1.54.0 output has the same section bytes as
+v1.36.2 on every save. The only difference is the trailing zero padding of the file (`money.jsav_padding`), which
+upstream changed on purpose because the old padding made some slots unreadable on a PS5. So all four keep their label.
+No save data is kept here or in the repository.
+
 ## Modifications
 
 No files modified. Every file here is byte-for-byte identical to the tag above. `engine-sha256.json` at the repository

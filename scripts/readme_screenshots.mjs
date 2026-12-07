@@ -14,6 +14,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'docs', 'screenshots'));
 const PAGE_URL = `${pathToFileURL(path.join(ROOT, 'ui', 'index.html')).href}?bridge=fake`;
 const VIEWPORT = { width: 1280, height: 800 };
+// Taller, so Lucía's offered outfits and her saved-outfit slots fit above the sticky save bar.
+const OUTFITS_VIEWPORT = { width: 1280, height: 1000 };
 const SCALE = 2;
 const MAX_BYTES = 400 * 1024;
 const PREVIEW_TIMEOUT_MS = 10_000;
@@ -37,6 +39,11 @@ async function assertAfterFigure(page) {
   if (text === NO_FIGURE) throw new Error(`completion.png: the After figure is still "${NO_FIGURE}"`);
 }
 
+// One tested outfit ticked, so the shot shows where the add goes and the change count.
+async function tickOneOutfit(page) {
+  await page.getByRole('checkbox', { name: 'Beach Day' }).check();
+}
+
 const SHOTS = [
   { file: 'overview.png', tab: 'Overview' },
   { file: 'money.png', tab: 'Money' },
@@ -44,8 +51,11 @@ const SHOTS = [
   { file: 'cheats.png', tab: 'Cheats' },
   // Taller, so the first edit's hint isn't cut off behind the sticky save bar.
   { file: 'characters.png', tab: 'Characters', viewport: { width: 1280, height: 900 } },
+  { file: 'outfits.png', tab: 'Outfits', viewport: OUTFITS_VIEWPORT, prepare: tickOneOutfit },
   { file: 'overview-dark.png', tab: 'Overview', colorScheme: 'dark' },
   { file: 'es-money.png', tab: 'Dinero', locale: 'es-ES', open: 'Abrir partida' },
+  { file: 'es-outfits.png', tab: 'Conjuntos', locale: 'es-ES', open: 'Abrir partida', viewport: OUTFITS_VIEWPORT,
+    prepare: tickOneOutfit },
 ];
 
 async function take(browser, shot) {

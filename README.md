@@ -4,24 +4,38 @@
 
 ![GTA VI Save Lab: a free editor for GTA VI story saves, shown with a made-up demo save](docs/images/banner-en.png)
 
+**Free GTA 6 (GTA VI) save editor for PS5 story saves, in English and Spanish.**
+
+[![Save Lab 1.1 in a 1-minute video with a made-up demo save: open a save, set money, add saved outfits, complete checklist parts and save an edited copy. Click to download the MP4 (no sound).](docs/images/promo-en.gif)](https://github.com/htsecurity/GTA-VI-Save-Lab/releases/download/v1.1.0/GTA-VI-Save-Lab-1.1-promo-en.mp4)
+
 [![Latest release](https://img.shields.io/github/v/release/htsecurity/GTA-VI-Save-Lab?label=release)](https://github.com/htsecurity/GTA-VI-Save-Lab/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/htsecurity/GTA-VI-Save-Lab/total?label=downloads)](https://github.com/htsecurity/GTA-VI-Save-Lab/releases)
 [![Licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-blue)](LICENSE)
 
-GTA VI Save Lab is a free desktop app that edits **decrypted** GTA VI story-mode saves on your computer. Raise your money up to what the game lets you spend, complete parts of the 100% checklist, unlock cheats, adjust Jason and Lucía, and browse every stat. It never changes the file you open: each edit goes into a new file, and the values written are read back and checked. There is nothing else to install: the app brings its own Python and the Save Garage 1.36.2 editing engine.
+**[Download for Windows, macOS and Linux](https://github.com/htsecurity/GTA-VI-Save-Lab/releases/latest)** · [Command line](#command-line)
+
+- **Money:** the bank up to your BuckMe tier's limit (Standard $15,000 · Silver $100,000 · Gold $500,000 · Black $2,000,000), and savings and cash up to the game's limit.
+- **Saved outfits** for Lucía and Jason, new in 1.1: ready-made outfits that Save Garage tested on a PS5, added into free saved-outfit slots. It is not a garment editor.
+- **The 100% checklist:** complete gyms, discoveries and other parts. Plus Jason's and Lucía's attributes, health and armour, and every stat.
+- **The file you open never changes.** Each edit goes into a new copy, and every value written is read back and checked.
+- **No network code.** Save Lab has no code that connects anywhere; its links only open in your browser.
+
+Save Lab edits **decrypted** story saves on your computer. It brings its own Python and the Save Garage 1.54.0 editing engine, so there is nothing else to install. Every edit is labelled **Tested** or **Experimental**.
 
 > [!NOTE]
-> **Where things stand.** During development, edited saves made by the same AI that built Save Lab, with Save Garage's engine (the engine inside Save Lab, in an earlier version), were loaded on our PS5 and worked: money and 100% checklist parts. Cheats marked that way did not show up in game, which is why cheats stay Experimental. Save Lab 1.0.0 itself was tested end to end on a copy of a real save on a Mac (open, edit, save the copy, read it back), but a copy saved by Save Lab 1.0 has not been loaded on a PS5 yet. It should work the same way; keep a backup of your save anyway.
+> **Where things stand.** Save Lab 1.1 was tested end to end on copies of real saves on a Mac (open, edit, save the copy, read it back). A copy saved by Save Lab 1.1 has not been loaded on a PS5 yet. Earlier edited saves made with Save Garage's engine, in an older version, did load and work on our PS5 (money and 100% checklist parts). Keep a backup of your save.
 
-> [!TIP]
-> **Support the project ⭐** If GTA VI Save Lab gets enough support (stars, shares, feedback), I'll record the whole process for real on my own PS5, step by step: downloading the save, editing it and loading it back so it works. Star the repo and share it if you want that video.
-> 
-> **Need help?** If something isn't clear, ask in the video comments or [open an issue](https://github.com/htsecurity/GTA-VI-Save-Lab/issues) (never attach your save file): I'll try to help everyone.
+⭐ If Save Lab helped you, a star helps other players find it.
+
+**Need help?** If something isn't clear, ask in the video comments or [open an issue](https://github.com/htsecurity/GTA-VI-Save-Lab/issues) (never attach your save file): I'll try to help everyone.
+
+Official downloads only from [Releases](https://github.com/htsecurity/GTA-VI-Save-Lab/releases). Need a garage, a 3D wardrobe or a built-in PS5 transfer? [Save Garage](https://github.com/NotHGM/save-garage) does those.
 
 ## Video tutorials
 
 [![Watch the full tutorial on YouTube: MAX money in GTA VI on PS5 without jailbreak](https://img.youtube.com/vi/p83wIQeZahg/maxresdefault.jpg)](https://www.youtube.com/watch?v=p83wIQeZahg)
 
-- ▶ **Full tutorial (3.5 min):** [MAX money in GTA VI on PS5 without jailbreak + all cheats unlocked (experimental)](https://www.youtube.com/watch?v=p83wIQeZahg)
+- ▶ **Full tutorial (3.5 min):** [MAX money in GTA VI on PS5 without jailbreak + cheats unlocked (experimental)](https://www.youtube.com/watch?v=p83wIQeZahg)
 - ▶ **Short: back up your PS5 saves:** [youtube.com/shorts/UvvQN41IzMw](https://youtube.com/shorts/UvvQN41IzMw)
 - ▶ **Short: edit a GTA VI save:** [youtube.com/shorts/rixI1I3ozE8](https://youtube.com/shorts/rixI1I3ozE8)
 - ▶ **Short: load the edited save on your PS5:** [youtube.com/shorts/yiMRc-zOgNU](https://youtube.com/shorts/yiMRc-zOgNU)
@@ -51,7 +65,10 @@ Get the file for your computer from the [latest release](https://github.com/htse
 | Command line, any system with Python 3.10+ | `GTA-VI-Save-Lab-cli-portable.zip` | See [Command line](#command-line) |
 
 - **Supported** means checked by hand on a Mac with Apple Silicon.
-- **Beta** builds are built automatically in CI for each system, where the unpacked Windows and Linux apps also pass an automatic start-up test. The downloadable installers and the AppImage are not started there, and nobody has tried any beta build by hand yet. Please [report problems](https://github.com/htsecurity/GTA-VI-Save-Lab/issues).
+- **Windows (beta):** verified in CI on Windows: installs, starts and loads the editing engine. Not yet tried by hand.
+- **Linux and Intel macOS (beta):** built automatically in CI. CI also starts the unpacked Linux app and loads the engine; the AppImage and the Intel Mac build are not started there. Nobody has tried them by hand yet.
+
+Please [report problems](https://github.com/htsecurity/GTA-VI-Save-Lab/issues).
 
 The builds are not signed with a paid certificate (the macOS app is ad-hoc signed and not notarized; the Windows files are unsigned), so your system warns you the first time you open them.
 
@@ -149,16 +166,18 @@ The `sdimg_…` container is used to transfer the save to the console; Save Lab 
 3. **Save edited copy.** Choose a **new** file name (the suggestion is `<your file>-edited`). Save Lab refuses a name that already exists, the file you opened, or a folder it can't write to, and writes nothing in those cases. When it's done it says "Your original save is unchanged."
 
 > [!NOTE]
-> **Tested** means seen working in game, or confirmed in the Save Garage 1.36.2 notes.
+> **Tested** means seen working in game, or confirmed in the Save Garage v1.54.0 notes.
 > **Experimental** means not confirmed in game yet. Keep your backup at hand.
 
 | Money | Completion |
 | --- | --- |
-| ![Money tab with four balances and their spendable maximum](docs/screenshots/money.png) | ![Completion tab with the tested parts selected](docs/screenshots/completion.png) |
+| ![Money tab with four balances: the bank's max is its BuckMe tier's limit, and savings and cash go up to the game's limit](docs/screenshots/money.png) | ![Completion tab with the tested parts selected](docs/screenshots/completion.png) |
 | **Cheats** | **Characters** |
-| ![Cheats tab with three of 61 cheats unlocked](docs/screenshots/cheats.png) | ![Characters tab with capacity bars and levels for Lucía and Jason](docs/screenshots/characters.png) |
+| ![Cheats tab with three of 62 cheats unlocked](docs/screenshots/cheats.png) | ![Characters tab with capacity bars and levels for Lucía and Jason](docs/screenshots/characters.png) |
+| **Outfits** | **Outfits, in Spanish** |
+| ![Outfits tab: Lucía's tested outfits, one ticked to go into an empty slot, and her saved-outfit slots; Jason has no free slot](docs/screenshots/outfits.png) | ![The Outfits tab in Spanish (Conjuntos), with the same made-up outfits](docs/screenshots/es-outfits.png) |
 
-The screenshots use made-up data. A save opens on the Overview tab ([screenshot](docs/screenshots/overview.png)). The app also follows your system's dark theme ([screenshot](docs/screenshots/overview-dark.png)), and the interface is available in Spanish ([screenshot](docs/screenshots/es-money.png)). It follows your system language (English for any other language), and the language menu at the top right remembers your choice.
+The screenshots use made-up data. A save opens on the Overview tab ([screenshot](docs/screenshots/overview.png)). The app also follows your system's dark theme ([screenshot](docs/screenshots/overview-dark.png)), and the interface is available in Spanish ([Money](docs/screenshots/es-money.png), [Outfits](docs/screenshots/es-outfits.png)). It follows your system language (English for any other language), and the language menu at the top right remembers your choice.
 
 If the engine can't read one part of a save, which is common early in the story, only that section shows "Not available for this save"; everything else still works.
 
@@ -168,20 +187,22 @@ If the engine can't read one part of a save, which is common early in the story,
 | Tab | What it does | Label |
 | --- | --- | --- |
 | **Overview** | Cheats unlocked, completion, balances found, health, file size, SHA-256 and engine version. Read only. | — |
-| **Money** | The bank account, Family Savings and each character's cash. Type a value or press **To max** / **All to max**; max is what the game lets you spend. A balance of 0 isn't stored in the save, so it isn't listed: get a little money in game, save, and open the save again. | Tested |
-| | **Allow extra stacks above the spendable limit**: lets the bank go past the spendable max with Save Garage's extra money stacks. Off by default. | Experimental |
-| **Cheats** | Unlock all 61 cheats the engine knows, or tick the ones you want. Each one is marked unlocked in the save's unlock list and its tracker completed (Save Garage 1.36's edit, which EizoVoid reports testing on a PS5). The game lists cheats after the story ending; **Use cheats before finishing the story** sets the flag that allows them earlier and may show other post-story menus. Super Jump can't be unlocked yet. Using a cheat in game turns off saving and trophies for that session. | Experimental: not yet confirmed in game |
-| **Characters** | Capacity bars, levels, lowest skill and criminal profile for Jason and Lucía. Edits: **Max out attributes for both** (fills the four capacity bars and raises levels, skills and the special meter), criminal profile (−100 to 0.25; Clean is 0), health of the active character, and **Fill armour** (refills armour and puts on a vest each character already owns). | Experimental. The four capacity bars on their own are tested, but the switch also raises levels and skills. |
-| **Completion** | The 100% figure now and after your picks, worked out on a copy in memory. Tick parts to complete; **Select tested parts** ticks only the tested ones. It completes parts of the 100% checklist, not the whole 100%. | Tested: Gyms, Discovery, Activities (meditation) and Fencing. Experimental: Compendium, Challenges, Robberies, Other activities, Hoops, Vehicles and Collectibles. |
+| **Money** | The bank account, Family Savings and each character's cash. Type a value or press **To max** / **All to max**. Max is your BuckMe tier's limit for the bank (Standard $15,000 · Silver $100,000 · Gold $500,000 · Black $2,000,000; the game raises the tier as the story goes on), and the game's limit for savings and cash. A bank already above its tier's limit is shown as it is, with a note. A balance of 0 isn't stored in the save, so it isn't listed: get a little money in game, save, and open the save again. | Tested. Editing a bank that is above its tier's limit is Experimental. |
+| | **Allow extra stacks past your BuckMe tier's limit**: lets the bank go past your tier's limit with Save Garage's extra money stacks. Off by default. | Experimental |
+| **Cheats** | Unlock the 62 cheats the engine knows, or tick the ones you want. Each one is marked unlocked in the save's unlock list and its tracker completed (Save Garage's edit; EizoVoid reports testing 61 of them on a PS5, and Super Jump's unlock ID, found later, is not tested on a PS5 yet). The game lists cheats after the story ending; **Use cheats before finishing the story** sets the flag that allows them earlier and may show other post-story menus. Using a cheat in game turns off saving and trophies for that session. | Experimental: not yet confirmed in game |
+| **Characters** | Capacity bars, levels, lowest skill and criminal profile for Jason and Lucía. Edits: **Max out attributes for both** (fills the four capacity bars and raises levels, skills and the special meter; Jason's strength stops at the game's top level for him), criminal profile (−100 to 4; Clean is 0), health of the active character, and **Fill armour** (refills armour and adds the vest each character already owns; if it isn't on, wear it from the wardrobe). If a character's strength or body value is out of step, for example after Save Lab 1.0's Max out attributes, the tab warns you, and Max out attributes in 1.1 repairs it. | Experimental. The four capacity bars on their own are tested, but the switch also raises levels and skills, and the repair is not tested on a PS5 yet. |
+| **Outfits** | Saved outfits for Lucía and Jason. These are ready-made outfits that Save Garage tested on a PS5 (29 for Lucía, 8 for Jason), not a garment editor. Tick outfits to add them into free saved-outfit slots, up to the 10 the game lists, or remove a saved outfit. Adding an outfit also puts its garments in the character's wardrobe. An outfit whose add would also change the game's unlock lists on your save isn't offered, and the tab says why. Outfit names are the game's own English names. | Tested: adding an outfit into an empty slot. Experimental: removing an outfit, adding into a slot the game emptied, or replacing an outfit. |
+| **Completion** | The 100% figure now and after your picks, worked out on a copy in memory. Tick parts to complete; **Select tested parts** ticks only the tested ones. It completes parts of the 100% checklist, not the whole 100%. Other activities also unlocks the arcade games, race series and drone venues in the game's menus. | Tested: Gyms, Discovery, Activities (meditation) and Fencing. Experimental: Compendium, Challenges, Robberies, Other activities, Hoops, Vehicles and Collectibles. |
 | **Stats** | Search and browse every stat in the save. Editing values needs the **Advanced: edit raw stats** switch. The Save Garage notes confirm named stats on a PS5 except distances and the story and styles percentages. | Experimental (raw stat edits) |
-| **About** | Credits, licence and the notices below. | — |
+| **About** | The app and engine versions, links (GitHub, Check for updates, Report a problem, Source code, Support Save Garage), credits, licence and the notices below. Links open in your browser. | — |
 
 </details>
 
 <details>
 <summary><b>Where the Tested labels come from</b></summary>
 
-- **Tested**: seen working in game, or confirmed in the Save Garage 1.36.2 notes: the Status column of [What you can change](https://github.com/NotHGM/save-garage/blob/v1.36.2/README.md#what-you-can-change) in its README and the notes below it. They say money (without the extra stacks), named stats (except distances and the story and styles percentages) and the four capacity bars were tested on a PS5, and that gym memberships, map discoveries, meditation and fencing were confirmed in game.
+- **Tested**: seen working in game, or confirmed in the Save Garage v1.54.0 notes: the Status column of [What you can change](https://github.com/NotHGM/save-garage/blob/v1.54.0/README.md#what-you-can-change) in its README, and the notes in its engine. They say money up to the bank's tier limit (without the extra stacks), named stats (except distances and the story and styles percentages), the four capacity bars and the saved outfits Save Lab offers were tested on a PS5, and that gym memberships and map discoveries were confirmed in game.
+- **Meditation and fencing** were confirmed in game in the [Save Garage 1.36.2 notes](https://github.com/NotHGM/save-garage/blob/v1.36.2/README.md#what-you-can-change). They stay Tested because the 1.54.0 engine writes the same bytes for them as 1.36.2 did ([how this was checked](vendor/save-garage/UPSTREAM.md#tested-completion-parts)).
 - **Experimental**: not confirmed in game yet. Keep your backup at hand.
 
 A control that changes several things carries the label of its riskiest part. For example, **Max out attributes for both** is Experimental because it also raises levels and skills, although the capacity bars it fills are tested on their own.
@@ -254,14 +275,21 @@ Save Lab never changes the file you open: every edit goes into a new file, and t
 <details>
 <summary><b>Does it work on Windows or Linux?</b></summary>
 
-In beta. The Windows, Linux and Intel Mac builds are built automatically in CI, but nobody has tried them by hand yet. Only macOS on Apple Silicon is supported. The command-line editor runs anywhere with Python 3.10 or later. Please [report problems](https://github.com/htsecurity/GTA-VI-Save-Lab/issues).
+In beta. Windows is verified in CI on Windows: installs, starts and loads the editing engine. Not yet tried by hand. The Linux and Intel Mac builds are built in CI, and nobody has tried them by hand yet either. Only macOS on Apple Silicon is supported. The command-line editor runs anywhere with Python 3.10 or later. Please [report problems](https://github.com/htsecurity/GTA-VI-Save-Lab/issues).
 
 </details>
 
 <details>
 <summary><b>Do the cheats work?</b></summary>
 
-Cheats are Experimental: Save Lab marks them unlocked in the copy, but we haven't seen them in game yet, so keep your backup. Super Jump can't be unlocked. The game lists cheats after the story ending, unless you use **Use cheats before finishing the story**. Using a cheat turns off saving and trophies for that session.
+Cheats are Experimental: Save Lab marks them unlocked in the copy, but we haven't seen them in game yet, so keep your backup. The engine knows 62 cheats. The game lists cheats after the story ending, unless you use **Use cheats before finishing the story**. Using a cheat turns off saving and trophies for that session.
+
+</details>
+
+<details>
+<summary><b>I used Max out attributes in Save Lab 1.0. What now?</b></summary>
+
+Keep your backup. Save Lab 1.0 wrote Jason's strength one level above the game's top level for him. Open the save in Save Lab 1.1: if the Characters tab warns that a character's strength or body value is out of step, **Max out attributes for both** sets it back within the game's top level and repairs the body value. That repair is Experimental: it is not tested on a PS5 yet.
 
 </details>
 
@@ -281,7 +309,7 @@ Save Lab is for story mode only. Never use edited saves online.
 
 ## Command line
 
-The portable command-line editor (`GTA-VI-Save-Lab-cli-portable.zip` in each release) runs on Windows, Linux, and macOS with Python 3.10 or later. It includes the Save Garage 1.36.2 engine, so there is nothing else to download. It covers cheats, attributes, criminal profiles, health and armour; money, completion and stats are in the desktop app.
+The portable command-line editor (`GTA-VI-Save-Lab-cli-portable.zip` in each release) runs on Windows, Linux, and macOS with Python 3.10 or later. It includes the Save Garage 1.54.0 engine, so there is nothing else to download. It covers cheats, attributes, criminal profiles, health and armour; money, saved outfits, completion and stats are in the desktop app.
 
 Open a terminal in the extracted folder. On **Windows**, use `py -3` in place of `python3`.
 
@@ -299,7 +327,7 @@ Help and messages are in English by default. Add `--lang es` for Spanish; it wor
 python3 save_lab.py inspect "./SARC0004" --list-cheats
 ```
 
-The JSON report has these sections: `sha256` and `bytes` (the file hash and size), `players` (each character's criminal profile score and skills), `capacities`, `levels`, `world` (the time of day, current health and armour), `cheats`, `money` (the balances and their maximums), `completion` (the 100% figure, the checklist lines and which parts can be completed) and `stats` (how many stats can be edited). A section the engine can't read in that save shows `"available": false`, and the rest of the report still works. `--list-cheats` adds names, IDs, and requirements. Keep the report alongside your backups if it contains a hash of your save.
+The JSON report has these sections: `sha256` and `bytes` (the file hash and size), `players` (each character's criminal profile score and skills), `capacities`, `levels`, `world` (the time of day, current health and armour), `cheats`, `money` (the balances and their maximums), `outfits` (each character's saved-outfit slots and the tested outfits), `completion` (the 100% figure, the checklist lines and which parts can be completed), `stats` (how many stats can be edited) and `limits` (the criminal profile and health ranges). A section the engine can't read in that save shows `"available": false`, and the rest of the report still works. `--list-cheats` adds names, IDs, and requirements. Keep the report alongside your backups if it contains a hash of your save.
 
 </details>
 
@@ -313,7 +341,7 @@ python3 save_lab.py edit "./SARC0004" --output "./SARC0004-selected" --cheat "Bo
 
 For each selected cheat, the editor completes its tracker and sets its flag in the save's unlock lists. Save Garage's notes say that is enough after the story ending; we haven't confirmed it in game yet. To try cheats before the ending, `--allow-before-ending` also sets the flag that enables post-story features. Other menus may become visible early. [Unlock lists and tracker implementation in Save Garage](https://github.com/NotHGM/save-garage/commit/bf085451fc18fe4a1ddf85bbf7cb302ebdc52baf)
 
-The engine recognizes 61 cheats. Its current catalog lacks an unlock ID for **Super Jump**. After loading the slot, check **Progress → Cheats**. Using a cheat in game turns off saving and trophies for that session. [Save Garage release notes](https://github.com/NotHGM/save-garage/releases/tag/v1.36.0)
+The engine knows 62 cheats. EizoVoid reports testing 61 of them on a PS5; the unlock ID of **Super Jump** was found later and is not tested on a PS5 yet. After loading the slot, check **Progress → Cheats**. Using a cheat in game turns off saving and trophies for that session. [Save Garage notes](https://github.com/NotHGM/save-garage/blob/v1.54.0/README.md#what-you-can-change)
 
 </details>
 
@@ -326,19 +354,19 @@ python3 save_lab.py edit "./SARC0004" --output "./SARC0004-attributes" --max-att
 
 | Option | Effect |
 | --- | --- |
-| `--max-attributes` | Sets all four capacities to 100, strength to level 5, cardio and focus to level 4, the special meter to full, and editable skills to 99 for both characters. The app and the JSON report count levels from 0, so these show as 4/4 and 3/3. |
+| `--max-attributes` | Sets all four capacities to 100, cardio and focus to level 4, the special meter to full, and editable skills to 99 for both characters. Strength goes to the game's top level: level 5 for Lucía, level 4 for Jason. The app and the JSON report count levels from 0, so these show as 4/4 for Lucía's strength and 3/3 for the rest. It also repairs a strength or body value that is out of step (Experimental). |
 | `--health 250` | Sets the current health of the active character when the slot loads. |
-| `--full-armour` | Refills armour and equips an available vest from each character's inventory. |
-| `--jason-profile` / `--lucia-profile` | Sets an individual criminal profile score. The engine accepts values from `-100` to `0.25`. |
+| `--full-armour` | Refills armour and adds the vest each character already owns (it goes into the inventory). |
+| `--jason-profile` / `--lucia-profile` | Sets an individual criminal profile score. The engine accepts values from `-100` to `4`. |
 
-`0` is the clean score and a starting point for checking the **Professional** rating. More negative scores raise the criminal profile. The engine has yet to confirm the exact thresholds for **Professional**, **Hardened**, **Violent**, **Psycho**, and **Irredeemable**, and the labels may vary with the game language. To reproduce a rating such as **Violent**, run `inspect` on another save of yours with that rating, record `players.jason.profile` or `players.lucia.profile`, apply the score to the same character in a test copy, and check the rating in game. [Save Garage documentation](https://github.com/NotHGM/save-garage) · [NinjaSaves editor reference](https://ninjasaves.com/cheats/grand-theft-auto-vi-ppsa38500)
+`0` is the clean score and a starting point for checking the **Professional** rating. More negative scores raise the criminal profile. Save Garage's v1.54.0 notes say a PS5 showed **Professional** for Jason at `4`, and **Hardened** for scores from about `-27` to `-24.2`. The thresholds for **Violent**, **Psycho**, and **Irredeemable** aren't confirmed, and the labels may vary with the game language. To reproduce a rating such as **Violent**, run `inspect` on another save of yours with that rating, record `players.jason.profile` or `players.lucia.profile`, apply the score to the same character in a test copy, and check the rating in game. [Save Garage documentation](https://github.com/NotHGM/save-garage) · [NinjaSaves editor reference](https://ninjasaves.com/cheats/grand-theft-auto-vi-ppsa38500)
 
 </details>
 
 <details>
 <summary><b>Reusable configuration</b></summary>
 
-Copy the [attributes example](examples/max-attributes.json) or [single-cheat example](examples/one-cheat.json) and remove the keys for changes you wish to skip. The attributes example also has `"unlock_cheats": true`, which unlocks all 61 cheats (Experimental); remove that line if you only want the attributes, armour, health and criminal profiles. Command-line options override matching JSON settings.
+Copy the [attributes example](examples/max-attributes.json) or [single-cheat example](examples/one-cheat.json) and remove the keys for changes you wish to skip. The attributes example also has `"unlock_cheats": true`, which unlocks the 62 cheats the engine knows (Experimental); remove that line if you only want the attributes, armour, health and criminal profiles. Command-line options override matching JSON settings.
 
 ```sh
 python3 save_lab.py edit "./SARC0004" --output "./SARC0004-new" --config "./examples/max-attributes.json"
@@ -354,9 +382,9 @@ See [RUN.md](RUN.md) to run the app from source and [CONTRIBUTING.md](CONTRIBUTI
 
 ## Credits and licence
 
-Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
+[Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)](https://github.com/NotHGM/save-garage) · [Support Save Garage](https://savegarage.dev/support)
 
-GTA VI Save Lab is a modified version of Save Garage, not the official one, and it is not made, checked, supported, or endorsed by NotHGM. The editing engine is Save Garage v1.36.2, vendored unchanged with its [NOTICE](vendor/save-garage/NOTICE), [credits](vendor/save-garage/CREDITS.md), and [provenance](vendor/save-garage/UPSTREAM.md). Save Garage builds on gta6-save-editor by CoreyLyu76 (the money editor), and its list of 61 cheats comes from GTA-VI-61-CheatCodes-Unlocker by EizoVoid.
+GTA VI Save Lab is a modified version of Save Garage, not the official one, and it is not made, checked, supported, or endorsed by NotHGM. The editing engine is Save Garage v1.54.0, vendored unchanged with its [NOTICE](vendor/save-garage/NOTICE), [credits](vendor/save-garage/CREDITS.md), and [provenance](vendor/save-garage/UPSTREAM.md). Save Garage builds on gta6-save-editor by CoreyLyu76 (the money editor), and 61 of its 62 cheats come from GTA-VI-61-CheatCodes-Unlocker by EizoVoid. See its [credits](vendor/save-garage/CREDITS.md) for everyone else whose work it includes.
 
 Moving saves to and from the PS5 relies on [GarlicTransfer](https://github.com/earthonion/GarlicTransfer) by earthonion and on the GarlicSaves volunteers who run its workers.
 
@@ -371,7 +399,7 @@ Licensed under the GNU GPL v3 with Save Garage's additional terms; see [LICENSE]
 
 ## Privacy
 
-- Save Lab works on your computer. It does not connect to a PS5 or to any save service.
+- Save Lab works on your computer. It has no network code and does not connect to a PS5 or to any save service. Its links open in your browser.
 - GarlicTransfer is different: its Decrypt and Encrypt upload your save to GarlicSaves volunteer workers.
 - The command-line `inspect` report contains a hash of your save; keep it with your backups.
 - When you [report a problem](https://github.com/htsecurity/GTA-VI-Save-Lab/issues), never attach a save file, and remove paths, hashes or names you'd rather keep private.

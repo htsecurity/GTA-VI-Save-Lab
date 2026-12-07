@@ -28,7 +28,7 @@ A save file can hold account data. Never attach a save to an issue or pull reque
 
 ## Risk labels
 
-An edit is labelled **Tested** only if it was seen working in game, or the Save Garage 1.36.2 notes (the Status column of [What you can change](https://github.com/NotHGM/save-garage/blob/v1.36.2/README.md#what-you-can-change) in its README and the notes below it) say it was tested on a PS5 or confirmed in game. A control that changes several things carries the label of its riskiest part. Everything else is **Experimental**. If you promote an edit to Tested, say in the pull request how it was confirmed.
+An edit is labelled **Tested** only if it was seen working in game, or the notes of the vendored Save Garage version, v1.54.0 (the Status column of [What you can change](https://github.com/NotHGM/save-garage/blob/v1.54.0/README.md#what-you-can-change) in its README, and the notes in its engine modules), say it was tested on a PS5 or confirmed in game. Meditation and fencing keep their label from the v1.36.2 notes because v1.54.0 writes the same bytes for them; see [Tested completion parts](vendor/save-garage/UPSTREAM.md#tested-completion-parts). A control that changes several things carries the label of its riskiest part. Everything else is **Experimental**. If you promote an edit to Tested, say in the pull request how it was confirmed.
 
 ## Commits
 

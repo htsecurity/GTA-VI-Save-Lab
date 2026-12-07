@@ -4,24 +4,38 @@
 
 ![GTA VI Save Lab: editor gratuito de partidas de historia de GTA VI, con una partida de demostración inventada](docs/images/banner-es.png)
 
+**Editor gratuito de partidas de GTA 6 (GTA VI) para el modo historia de PS5, en español y en inglés.**
+
+[![Save Lab 1.1 en un vídeo de 1 minuto, en inglés y con una partida de demostración inventada: abrir una partida, poner el dinero, añadir conjuntos guardados, completar partes de la lista y guardar una copia editada. Pulsa para descargar el MP4 (sin sonido).](docs/images/promo-en.gif)](https://github.com/htsecurity/GTA-VI-Save-Lab/releases/download/v1.1.0/GTA-VI-Save-Lab-1.1-promo-en.mp4)
+
 [![Última versión](https://img.shields.io/github/v/release/htsecurity/GTA-VI-Save-Lab?label=versi%C3%B3n)](https://github.com/htsecurity/GTA-VI-Save-Lab/releases/latest)
+[![Descargas](https://img.shields.io/github/downloads/htsecurity/GTA-VI-Save-Lab/total?label=descargas)](https://github.com/htsecurity/GTA-VI-Save-Lab/releases)
 [![Licencia: GPL-3.0](https://img.shields.io/badge/licencia-GPL--3.0-blue)](LICENSE)
 
-GTA VI Save Lab es una aplicación de escritorio gratuita que edita en tu ordenador partidas **descifradas** del modo historia de GTA VI. Sube el dinero hasta lo que el juego te deja gastar, completa partes de la lista del 100 %, desbloquea trucos, ajusta a Jason y a Lucía y consulta todas las estadísticas. Nunca cambia el archivo que abres: cada edición va a un archivo nuevo, y los valores escritos se vuelven a leer y se comprueban. No hay que instalar nada más: la aplicación lleva su propio Python y el motor de edición de Save Garage 1.36.2.
+**[Descarga para Windows, macOS y Linux](https://github.com/htsecurity/GTA-VI-Save-Lab/releases/latest)** · [Línea de comandos](#línea-de-comandos)
+
+- **Dinero:** el banco hasta el límite de tu nivel de BuckMe (Estándar 15.000 $ · Plata 100.000 $ · Oro 500.000 $ · Negro 2.000.000 $), y los ahorros y el efectivo hasta el límite del juego.
+- **Conjuntos guardados** de Lucía y Jason, nuevo en la 1.1: conjuntos ya hechos que Save Garage probó en una PS5, añadidos en los huecos libres de conjuntos guardados. No es un editor de prendas.
+- **La lista del 100 %:** completa gimnasios, descubrimientos y otras partes. Y además los atributos de Jason y Lucía, la salud y el blindaje, y todas las estadísticas.
+- **El archivo que abres nunca cambia.** Cada edición va a una copia nueva, y cada valor escrito se vuelve a leer y se comprueba.
+- **Sin código de red.** Save Lab no tiene código que se conecte a ningún sitio; sus enlaces solo se abren en tu navegador.
+
+Save Lab edita en tu ordenador partidas de historia **descifradas**. Lleva su propio Python y el motor de edición de Save Garage 1.54.0, así que no hay que instalar nada más. Cada edición lleva la etiqueta **Probado** o **Experimental**.
 
 > [!NOTE]
-> **En qué punto está.** Durante el desarrollo, partidas editadas por la misma IA que ha creado Save Lab, con el motor de Save Garage (el que lleva Save Lab dentro, en una versión anterior), se cargaron en nuestra PS5 y funcionaron: el dinero y las partes del 100 %. Los trucos marcados así no aparecieron en el juego, y por eso siguen siendo experimentales. Save Lab 1.0.0 se ha probado de principio a fin con la copia de una partida real en un Mac (abrir, editar, guardar la copia y volver a leerla), pero todavía no se ha cargado en una PS5 una copia guardada por Save Lab 1.0. Debería funcionar igual; aun así, guarda una copia de seguridad de tu partida.
+> **En qué punto está.** Save Lab 1.1 se ha probado de principio a fin con copias de partidas reales en un Mac (abrir, editar, guardar la copia y volver a leerla). Todavía no se ha cargado en una PS5 una copia guardada por Save Lab 1.1. Partidas editadas antes con el motor de Save Garage, en una versión anterior, sí se cargaron y funcionaron en nuestra PS5 (el dinero y las partes del 100 %). Guarda una copia de seguridad de tu partida.
 
-> [!TIP]
-> **Apoya el proyecto ⭐** Si GTA VI Save Lab recibe suficiente apoyo (estrellas, compartidos, comentarios), grabaré yo mismo todo el proceso de verdad en mi PS5, paso a paso: descargar la partida, editarla y volver a cargarla para que funcione. Dale una estrella al repositorio y compártelo si quieres ese vídeo.
-> 
-> **¿Necesitas ayuda?** Si algo no queda claro, pregúntalo en los comentarios del vídeo o [abre una incidencia](https://github.com/htsecurity/GTA-VI-Save-Lab/issues) (nunca adjuntes tu archivo de guardado): intentaré ayudar a todos.
+⭐ Si te ha servido, una estrella ayuda a que otros jugadores lo encuentren.
+
+**¿Necesitas ayuda?** Si algo no queda claro, pregúntalo en los comentarios del vídeo o [abre una incidencia](https://github.com/htsecurity/GTA-VI-Save-Lab/issues) (nunca adjuntes tu archivo de guardado): intentaré ayudar a todos.
+
+Descargas oficiales solo desde [Releases](https://github.com/htsecurity/GTA-VI-Save-Lab/releases). ¿Necesitas garaje, armario en 3D o transferencia a la PS5 integrada? [Save Garage](https://github.com/NotHGM/save-garage) lo hace.
 
 ## Vídeos tutoriales
 
 [![Mira el tutorial completo en YouTube: dinero al máximo en GTA VI de PS5 sin jailbreak](https://img.youtube.com/vi/Qldwy0EFGoc/maxresdefault.jpg)](https://www.youtube.com/watch?v=Qldwy0EFGoc)
 
-- ▶ **Tutorial completo (3,5 min):** [Dinero al MÁXIMO en GTA VI de PS5 sin jailbreak + todos los trucos (experimental)](https://www.youtube.com/watch?v=Qldwy0EFGoc)
+- ▶ **Tutorial completo (3,5 min):** [Dinero al MÁXIMO en GTA VI de PS5 sin jailbreak + trucos desbloqueados (experimental)](https://www.youtube.com/watch?v=Qldwy0EFGoc)
 - ▶ **Short: haz copia de tus partidas de PS5:** [youtube.com/shorts/VjIZe86GOkA](https://youtube.com/shorts/VjIZe86GOkA)
 - ▶ **Short: edita una partida de GTA VI:** [youtube.com/shorts/338mbu3PK58](https://youtube.com/shorts/338mbu3PK58)
 - ▶ **Short: carga la partida editada en tu PS5:** [youtube.com/shorts/q5T6W9sbUt4](https://youtube.com/shorts/q5T6W9sbUt4)
@@ -51,7 +65,10 @@ Descarga el archivo para tu ordenador desde la [última versión](https://github
 | Línea de comandos, cualquier sistema con Python 3.10+ | `GTA-VI-Save-Lab-cli-portable.zip` | Ver [Línea de comandos](#línea-de-comandos) |
 
 - **Compatible** significa probado a mano en un Mac con Apple Silicon.
-- Las versiones **beta** se compilan automáticamente en CI para cada sistema, donde las aplicaciones de Windows y Linux sin empaquetar pasan además una prueba de arranque automática. Los instaladores descargables y el AppImage no se arrancan allí, y nadie ha probado aún a mano ninguna versión beta. [Avísanos de cualquier problema](https://github.com/htsecurity/GTA-VI-Save-Lab/issues).
+- **Windows (beta):** verificado en CI en Windows: se instala, arranca y carga el motor de edición. Aún no se ha probado a mano.
+- **Linux y macOS con Intel (beta):** se compilan automáticamente en CI. Allí también se arranca la aplicación de Linux sin empaquetar y se carga el motor; el AppImage y la versión para Mac con Intel no se arrancan. Nadie los ha probado aún a mano.
+
+[Avísanos de cualquier problema](https://github.com/htsecurity/GTA-VI-Save-Lab/issues).
 
 Las versiones no llevan firma de pago (la aplicación de macOS tiene firma ad hoc y no está notarizada; los archivos de Windows no están firmados), así que el sistema te avisará la primera vez que las abras.
 
@@ -149,16 +166,18 @@ El contenedor `sdimg_…` se usa para la transferencia en la consola; Save Lab e
 3. **Guardar copia editada.** Elige un nombre de archivo **nuevo** (la propuesta es `<tu archivo>-edited`). Save Lab rechaza un nombre que ya existe, el archivo que abriste o una carpeta en la que no puede escribir, y en esos casos no escribe nada. Al terminar te dice «Tu partida original no ha cambiado».
 
 > [!NOTE]
-> **Probado** significa visto funcionando en el juego, o confirmado en las notas de Save Garage 1.36.2.
+> **Probado** significa visto funcionando en el juego, o confirmado en las notas de Save Garage v1.54.0.
 > **Experimental** significa aún sin confirmar en el juego. Ten a mano tu copia de seguridad.
 
 | Dinero | Progreso |
 | --- | --- |
-| ![Pestaña Dinero con cuatro saldos y su máximo gastable](docs/screenshots/es-money.png) | ![Pestaña Progreso con las partes probadas elegidas](docs/screenshots/completion.png) |
+| ![Pestaña Dinero con cuatro saldos: el máximo del banco es el límite de su nivel de BuckMe, y los ahorros y el efectivo llegan al límite del juego](docs/screenshots/es-money.png) | ![Pestaña Progreso con las partes probadas elegidas](docs/screenshots/completion.png) |
 | **Trucos** | **Personajes** |
-| ![Pestaña Trucos con tres de 61 trucos desbloqueados](docs/screenshots/cheats.png) | ![Pestaña Personajes con las barras de capacidad y los niveles de Lucía y Jason](docs/screenshots/characters.png) |
+| ![Pestaña Trucos con tres de 62 trucos desbloqueados](docs/screenshots/cheats.png) | ![Pestaña Personajes con las barras de capacidad y los niveles de Lucía y Jason](docs/screenshots/characters.png) |
+| **Conjuntos** | |
+| ![Pestaña Conjuntos: los conjuntos probados de Lucía, uno marcado para ir a un hueco vacío, y sus huecos de conjuntos guardados; Jason no tiene huecos libres](docs/screenshots/es-outfits.png) | |
 
-Las capturas usan datos inventados; salvo la de Dinero, muestran la interfaz en inglés. La partida se abre en la pestaña Resumen ([captura](docs/screenshots/overview.png)). La aplicación también sigue el tema oscuro del sistema ([captura](docs/screenshots/overview-dark.png)). La interfaz está en inglés y en español: sigue el idioma del sistema (inglés para cualquier otro idioma), y el menú de idioma de arriba a la derecha recuerda tu elección.
+Las capturas usan datos inventados; salvo las de Dinero y Conjuntos, muestran la interfaz en inglés. La partida se abre en la pestaña Resumen ([captura](docs/screenshots/overview.png)). La aplicación también sigue el tema oscuro del sistema ([captura](docs/screenshots/overview-dark.png)). La interfaz está en inglés y en español: sigue el idioma del sistema (inglés para cualquier otro idioma), y el menú de idioma de arriba a la derecha recuerda tu elección.
 
 Si el motor no puede leer una parte de la partida, algo habitual al principio de la historia, solo esa sección muestra «No disponible para esta partida»; todo lo demás sigue funcionando.
 
@@ -168,20 +187,22 @@ Si el motor no puede leer una parte de la partida, algo habitual al principio de
 | Pestaña | Qué hace | Etiqueta |
 | --- | --- | --- |
 | **Resumen** | Trucos desbloqueados, progreso, saldos encontrados, salud, tamaño del archivo, SHA-256 y versión del motor. Solo lectura. | — |
-| **Dinero** | La cuenta del banco, los ahorros familiares y el efectivo de cada personaje. Escribe un valor o pulsa **Al máximo** / **Todo al máximo**; el máximo es lo que el juego te deja gastar. Un saldo de 0 no se guarda en la partida, así que no aparece: consigue algo de dinero en el juego, guarda y vuelve a abrir la partida. | Probado |
-| | **Permitir montones extra por encima del límite gastable**: deja que el banco supere el máximo gastable con los montones de dinero extra de Save Garage. Desactivado por defecto. | Experimental |
-| **Trucos** | Desbloquea los 61 trucos que conoce el motor o marca los que quieras. Cada uno queda marcado como desbloqueado en la lista de desbloqueos de la partida y con su reto completado (el cambio de Save Garage 1.36, que EizoVoid dice haber probado en una PS5). El juego muestra los trucos tras el final de la historia; **Usar trucos antes de terminar la historia** activa la marca que los permite antes y puede mostrar otros menús de después del final. Super Jump aún no se puede desbloquear. Usar un truco en el juego desactiva el guardado y los trofeos durante esa sesión. | Experimental: aún sin confirmar en el juego |
-| **Personajes** | Barras de capacidad, niveles, habilidad más baja y perfil criminal de Jason y Lucía. Ediciones: **Maximizar atributos de los dos** (llena las cuatro barras de capacidad y sube niveles, habilidades y el medidor especial), perfil criminal (de −100 a 0,25; Limpio es 0), salud del personaje activo y **Llenar blindaje** (rellena el blindaje y pone el chaleco que cada personaje ya tenga). | Experimental. Las cuatro barras de capacidad por separado están probadas, pero el interruptor también sube niveles y habilidades. |
-| **Progreso** | El porcentaje del 100 % ahora y después de lo que elijas, calculado sobre una copia en memoria. Marca las partes que quieras completar; **Elegir las partes probadas** marca solo las probadas. Completa partes de la lista del 100 %, no el 100 % entero. | Probado: Gimnasios, Descubrimientos, Actividades (meditación) y Perista. Experimental: Compendio, Desafíos, Atracos, Otras actividades, Canastas, Vehículos y Coleccionables. |
+| **Dinero** | La cuenta del banco, los ahorros familiares y el efectivo de cada personaje. Escribe un valor o pulsa **Al máximo** / **Todo al máximo**. El máximo es el límite de tu nivel de BuckMe para el banco (Estándar 15.000 $ · Plata 100.000 $ · Oro 500.000 $ · Negro 2.000.000 $; el juego sube de nivel según avanza la historia), y el del juego para ahorros y efectivo. Si el banco ya supera el límite de su nivel, se muestra tal cual, con una nota. Un saldo de 0 no se guarda en la partida, así que no aparece: consigue algo de dinero en el juego, guarda y vuelve a abrir la partida. | Probado. Editar un banco que supera el límite de su nivel es Experimental. |
+| | **Permitir montones extra más allá del límite de tu nivel de BuckMe**: deja que el banco supere ese límite con los montones de dinero extra de Save Garage. Desactivado por defecto. | Experimental |
+| **Trucos** | Desbloquea los 62 trucos que conoce el motor o marca los que quieras. Cada uno queda marcado como desbloqueado en la lista de desbloqueos de la partida y con su reto completado (el cambio de Save Garage; EizoVoid dice haber probado 61 de ellos en una PS5, y el identificador de Super Jump, encontrado después, aún no se ha probado en una PS5). El juego muestra los trucos tras el final de la historia; **Usar trucos antes de terminar la historia** activa la marca que los permite antes y puede mostrar otros menús de después del final. Usar un truco en el juego desactiva el guardado y los trofeos durante esa sesión. | Experimental: aún sin confirmar en el juego |
+| **Personajes** | Barras de capacidad, niveles, habilidad más baja y perfil criminal de Jason y Lucía. Ediciones: **Maximizar atributos de los dos** (llena las cuatro barras de capacidad y sube niveles, habilidades y el medidor especial; la fuerza de Jason se queda en el nivel máximo del juego para él), perfil criminal (de −100 a 4; Limpio es 0), salud del personaje activo y **Llenar blindaje** (rellena el blindaje y añade el chaleco que cada personaje ya tenga; si no lo lleva puesto, póntelo desde el armario). Si la fuerza o el valor corporal de un personaje están descuadrados, por ejemplo tras Maximizar atributos de Save Lab 1.0, la pestaña lo avisa, y Maximizar atributos en la 1.1 lo repara. | Experimental. Las cuatro barras de capacidad por separado están probadas, pero el interruptor también sube niveles y habilidades, y la reparación aún no se ha probado en una PS5. |
+| **Conjuntos** | Conjuntos guardados de Lucía y Jason. Son conjuntos ya hechos que Save Garage probó en una PS5 (29 de Lucía y 8 de Jason), no un editor de prendas. Marca conjuntos para añadirlos en los huecos libres de conjuntos guardados, hasta los 10 que muestra el juego, o quita un conjunto guardado. Al añadir un conjunto, sus prendas también pasan al armario del personaje. Si añadir un conjunto cambiaría también las listas de desbloqueo del juego en tu partida, no se ofrece, y la pestaña explica por qué. Los nombres de los conjuntos son los del juego, en inglés. | Probado: añadir un conjunto en un hueco vacío. Experimental: quitar un conjunto, añadir en un hueco que vació el juego o sustituir un conjunto. |
+| **Progreso** | El porcentaje del 100 % ahora y después de lo que elijas, calculado sobre una copia en memoria. Marca las partes que quieras completar; **Elegir las partes probadas** marca solo las probadas. Completa partes de la lista del 100 %, no el 100 % entero. Otras actividades también desbloquea los juegos arcade, las series de carreras y los recintos de drones en los menús del juego. | Probado: Gimnasios, Descubrimientos, Actividades (meditación) y Perista. Experimental: Compendio, Desafíos, Atracos, Otras actividades, Canastas, Vehículos y Coleccionables. |
 | **Estadísticas** | Busca y consulta todas las estadísticas de la partida. Para editar valores hay que activar **Avanzado: editar estadísticas en bruto**. Las notas de Save Garage confirman en una PS5 las estadísticas con nombre, salvo las distancias y los porcentajes de historia y estilos. | Experimental (edición en bruto) |
-| **Acerca de** | Créditos, licencia y los avisos de abajo. | — |
+| **Acerca de** | Las versiones de la aplicación y del motor, enlaces (GitHub, Buscar actualizaciones, Informar de un problema, Código fuente, Apoya a Save Garage), créditos, licencia y los avisos de abajo. Los enlaces se abren en tu navegador. | — |
 
 </details>
 
 <details>
 <summary><b>De dónde salen las etiquetas Probado</b></summary>
 
-- **Probado**: visto funcionando en el juego, o confirmado en las notas de Save Garage 1.36.2: la columna Status de [What you can change](https://github.com/NotHGM/save-garage/blob/v1.36.2/README.md#what-you-can-change) en su README y las notas que la siguen. Según ellas, el dinero (sin los montones extra), las estadísticas con nombre (salvo las distancias y los porcentajes de historia y estilos) y las cuatro barras de capacidad se probaron en una PS5, y las membresías de gimnasio, los descubrimientos del mapa, la meditación y el perista se confirmaron en el juego.
+- **Probado**: visto funcionando en el juego, o confirmado en las notas de Save Garage v1.54.0: la columna Status de [What you can change](https://github.com/NotHGM/save-garage/blob/v1.54.0/README.md#what-you-can-change) en su README, y las notas de su motor. Según ellas, el dinero hasta el límite del nivel del banco (sin los montones extra), las estadísticas con nombre (salvo las distancias y los porcentajes de historia y estilos), las cuatro barras de capacidad y los conjuntos guardados que ofrece Save Lab se probaron en una PS5, y las membresías de gimnasio y los descubrimientos del mapa se confirmaron en el juego.
+- **La meditación y el perista** se confirmaron en el juego según las [notas de Save Garage 1.36.2](https://github.com/NotHGM/save-garage/blob/v1.36.2/README.md#what-you-can-change). Siguen como Probado porque el motor 1.54.0 escribe para ellos los mismos bytes que la 1.36.2 ([cómo se comprobó](vendor/save-garage/UPSTREAM.md#tested-completion-parts), en inglés).
 - **Experimental**: aún sin confirmar en el juego. Ten a mano tu copia de seguridad.
 
 Un control que cambia varias cosas lleva la etiqueta de su parte más arriesgada. Por ejemplo, **Maximizar atributos de los dos** es Experimental porque también sube niveles y habilidades, aunque las barras de capacidad que llena están probadas por separado.
@@ -256,14 +277,21 @@ Save Lab nunca cambia el archivo que abres: cada edición va a un archivo nuevo,
 <details>
 <summary><b>¿Funciona en Windows o Linux?</b></summary>
 
-En beta. Las versiones de Windows, Linux y Mac con Intel se compilan automáticamente en CI, pero nadie las ha probado aún a mano. Solo macOS con Apple Silicon es compatible. El editor de línea de comandos funciona en cualquier sistema con Python 3.10 o posterior. [Avísanos de cualquier problema](https://github.com/htsecurity/GTA-VI-Save-Lab/issues).
+En beta. Windows está verificado en CI en Windows: se instala, arranca y carga el motor de edición. Aún no se ha probado a mano. Las versiones de Linux y Mac con Intel se compilan en CI, y nadie las ha probado aún a mano. Solo macOS con Apple Silicon es compatible. El editor de línea de comandos funciona en cualquier sistema con Python 3.10 o posterior. [Avísanos de cualquier problema](https://github.com/htsecurity/GTA-VI-Save-Lab/issues).
 
 </details>
 
 <details>
 <summary><b>¿Funcionan los trucos?</b></summary>
 
-Los trucos son experimentales: Save Lab los marca como desbloqueados en la copia, pero aún no los hemos visto en el juego, así que conserva tu copia de seguridad. Super Jump no se puede desbloquear. El juego muestra los trucos tras el final de la historia, salvo que uses **Usar trucos antes de terminar la historia**. Usar un truco desactiva el guardado y los trofeos durante esa sesión.
+Los trucos son experimentales: Save Lab los marca como desbloqueados en la copia, pero aún no los hemos visto en el juego, así que conserva tu copia de seguridad. El motor conoce 62 trucos. El juego muestra los trucos tras el final de la historia, salvo que uses **Usar trucos antes de terminar la historia**. Usar un truco desactiva el guardado y los trofeos durante esa sesión.
+
+</details>
+
+<details>
+<summary><b>Usé Maximizar atributos en Save Lab 1.0. ¿Y ahora?</b></summary>
+
+Conserva tu copia de seguridad. Save Lab 1.0 escribía la fuerza de Jason un nivel por encima del máximo del juego para él. Abre la partida en Save Lab 1.1: si la pestaña Personajes avisa de que la fuerza o el valor corporal de un personaje están descuadrados, **Maximizar atributos de los dos** los devuelve al nivel máximo del juego y repara el valor corporal. Esa reparación es experimental: aún no se ha probado en una PS5.
 
 </details>
 
@@ -283,7 +311,7 @@ Save Lab es solo para el modo historia. No uses nunca partidas editadas en líne
 
 ## Línea de comandos
 
-El editor portable de línea de comandos (`GTA-VI-Save-Lab-cli-portable.zip` en cada versión) funciona en Windows, Linux y macOS con Python 3.10 o posterior. Incluye el motor de Save Garage 1.36.2, así que no hay que descargar nada más. Cubre trucos, atributos, perfiles criminales, salud y blindaje; el dinero, el progreso y las estadísticas están en la aplicación de escritorio.
+El editor portable de línea de comandos (`GTA-VI-Save-Lab-cli-portable.zip` en cada versión) funciona en Windows, Linux y macOS con Python 3.10 o posterior. Incluye el motor de Save Garage 1.54.0, así que no hay que descargar nada más. Cubre trucos, atributos, perfiles criminales, salud y blindaje; el dinero, los conjuntos guardados, el progreso y las estadísticas están en la aplicación de escritorio.
 
 Abre una terminal en la carpeta descomprimida. En **Windows**, usa `py -3` donde aparezca `python3`.
 
@@ -305,7 +333,7 @@ python3 save_lab.py --lang es --help
 python3 save_lab.py --lang es inspect "./SARC0004" --list-cheats
 ```
 
-El informe JSON tiene estas secciones: `sha256` y `bytes` (la huella y el tamaño del archivo), `players` (la puntuación de perfil criminal y las habilidades de cada personaje), `capacities` (capacidades), `levels` (niveles), `world` (la hora del día, la salud actual y el blindaje), `cheats` (trucos), `money` (los saldos y sus máximos), `completion` (el porcentaje del 100 %, las líneas de la lista y qué partes se pueden completar) y `stats` (cuántas estadísticas se pueden editar). Una sección que el motor no puede leer en esa partida muestra `"available": false`, y el resto del informe sigue funcionando. `--list-cheats` añade nombres, identificadores y requisitos. Si el informe contiene la huella de tu partida, guárdalo junto a tus copias.
+El informe JSON tiene estas secciones: `sha256` y `bytes` (la huella y el tamaño del archivo), `players` (la puntuación de perfil criminal y las habilidades de cada personaje), `capacities` (capacidades), `levels` (niveles), `world` (la hora del día, la salud actual y el blindaje), `cheats` (trucos), `money` (los saldos y sus máximos), `outfits` (los huecos de conjuntos guardados de cada personaje y los conjuntos probados), `completion` (el porcentaje del 100 %, las líneas de la lista y qué partes se pueden completar), `stats` (cuántas estadísticas se pueden editar) y `limits` (los rangos del perfil criminal y de la salud). Una sección que el motor no puede leer en esa partida muestra `"available": false`, y el resto del informe sigue funcionando. `--list-cheats` añade nombres, identificadores y requisitos. Si el informe contiene la huella de tu partida, guárdalo junto a tus copias.
 
 </details>
 
@@ -319,7 +347,7 @@ python3 save_lab.py --lang es edit "./SARC0004" --output "./SARC0004-elegidos" -
 
 Para cada truco elegido, el editor completa su reto y activa su marca en las listas de desbloqueo de la partida. Según las notas de Save Garage, con eso basta tras el final de la historia; aún no lo hemos confirmado en el juego. Para probar trucos antes del final, `--allow-before-ending` activa también la marca que habilita las funciones posteriores a la historia. Puede que otros menús aparezcan antes de tiempo. [Implementación de listas y contadores en Save Garage](https://github.com/NotHGM/save-garage/commit/bf085451fc18fe4a1ddf85bbf7cb302ebdc52baf)
 
-El motor reconoce 61 trucos. Su catálogo actual no tiene identificador de desbloqueo para **Super Jump**. Tras cargar la ranura, revisa **Progreso → Trucos**. Usar un truco en el juego desactiva el guardado y los trofeos durante esa sesión. [Notas de versión de Save Garage](https://github.com/NotHGM/save-garage/releases/tag/v1.36.0)
+El motor conoce 62 trucos. EizoVoid dice haber probado 61 de ellos en una PS5; el identificador de desbloqueo de **Super Jump** se encontró después y aún no se ha probado en una PS5. Tras cargar la ranura, revisa **Progreso → Trucos**. Usar un truco en el juego desactiva el guardado y los trofeos durante esa sesión. [Notas de Save Garage](https://github.com/NotHGM/save-garage/blob/v1.54.0/README.md#what-you-can-change)
 
 </details>
 
@@ -332,19 +360,19 @@ python3 save_lab.py --lang es edit "./SARC0004" --output "./SARC0004-atributos" 
 
 | Opción | Efecto |
 | --- | --- |
-| `--max-attributes` | Pone las cuatro capacidades a 100, la fuerza al nivel 5, el cardio y la concentración al nivel 4, el medidor especial al máximo y las habilidades editables a 99 para los dos personajes. La aplicación y el informe JSON cuentan los niveles desde 0, así que aparecen como 4/4 y 3/3. |
+| `--max-attributes` | Pone las cuatro capacidades a 100, el cardio y la concentración al nivel 4, el medidor especial al máximo y las habilidades editables a 99 para los dos personajes. La fuerza va al nivel máximo del juego: nivel 5 para Lucía y nivel 4 para Jason. La aplicación y el informe JSON cuentan los niveles desde 0, así que aparecen como 4/4 para la fuerza de Lucía y 3/3 para lo demás. También repara una fuerza o un valor corporal descuadrados (Experimental). |
 | `--health 250` | Fija la salud actual del personaje activo al cargar la ranura. |
-| `--full-armour` | Rellena el blindaje y equipa un chaleco disponible del inventario de cada personaje. |
-| `--jason-profile` / `--lucia-profile` | Fija la puntuación de perfil criminal de cada personaje. El motor acepta valores de `-100` a `0.25`. |
+| `--full-armour` | Rellena el blindaje y añade el chaleco que cada personaje ya tenga (va al inventario). |
+| `--jason-profile` / `--lucia-profile` | Fija la puntuación de perfil criminal de cada personaje. El motor acepta valores de `-100` a `4`. |
 
-`0` es la puntuación limpia y un punto de partida para comprobar la valoración **Profesional** (Professional). Cuanto más negativa es la puntuación, más sube el perfil criminal. El motor aún no ha confirmado los umbrales exactos de **Profesional** (Professional), **Curtido** (Hardened), **Violento** (Violent), **Psicópata** (Psycho) e **Irredimible** (Irredeemable), y las etiquetas pueden variar según el idioma del juego. Para reproducir una valoración como **Violento** (Violent), ejecuta `inspect` sobre otra partida tuya con esa valoración, anota `players.jason.profile` o `players.lucia.profile`, aplica la puntuación al mismo personaje en una copia de prueba y comprueba la valoración en el juego. [Documentación de Save Garage](https://github.com/NotHGM/save-garage) · [Referencia del editor de NinjaSaves](https://ninjasaves.com/cheats/grand-theft-auto-vi-ppsa38500)
+`0` es la puntuación limpia y un punto de partida para comprobar la valoración **Profesional** (Professional). Cuanto más negativa es la puntuación, más sube el perfil criminal. Según las notas de Save Garage v1.54.0, una PS5 mostró **Profesional** (Professional) para Jason con `4`, y **Curtido** (Hardened) con puntuaciones de unos `-27` a `-24.2`. Los umbrales de **Violento** (Violent), **Psicópata** (Psycho) e **Irredimible** (Irredeemable) no están confirmados, y las etiquetas pueden variar según el idioma del juego. Para reproducir una valoración como **Violento** (Violent), ejecuta `inspect` sobre otra partida tuya con esa valoración, anota `players.jason.profile` o `players.lucia.profile`, aplica la puntuación al mismo personaje en una copia de prueba y comprueba la valoración en el juego. [Documentación de Save Garage](https://github.com/NotHGM/save-garage) · [Referencia del editor de NinjaSaves](https://ninjasaves.com/cheats/grand-theft-auto-vi-ppsa38500)
 
 </details>
 
 <details>
 <summary><b>Configuración reutilizable</b></summary>
 
-Copia el [ejemplo de atributos](examples/max-attributes.json) o el [ejemplo de un truco](examples/one-cheat.json) y quita las claves de los cambios que no quieras. El ejemplo de atributos también lleva `"unlock_cheats": true`, que desbloquea los 61 trucos (Experimental); quita esa línea si solo quieres los atributos, el blindaje, la salud y los perfiles criminales. Las opciones de la línea de comandos tienen prioridad sobre los ajustes del JSON.
+Copia el [ejemplo de atributos](examples/max-attributes.json) o el [ejemplo de un truco](examples/one-cheat.json) y quita las claves de los cambios que no quieras. El ejemplo de atributos también lleva `"unlock_cheats": true`, que desbloquea los 62 trucos que conoce el motor (Experimental); quita esa línea si solo quieres los atributos, el blindaje, la salud y los perfiles criminales. Las opciones de la línea de comandos tienen prioridad sobre los ajustes del JSON.
 
 ```sh
 python3 save_lab.py --lang es edit "./SARC0004" --output "./SARC0004-nuevo" --config "./examples/max-attributes.json"
@@ -360,9 +388,9 @@ Consulta [RUN.md](RUN.md) para ejecutar la aplicación desde el código y [CONTR
 
 ## Créditos y licencia
 
-Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
+[Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)](https://github.com/NotHGM/save-garage) · [Apoya a Save Garage](https://savegarage.dev/support)
 
-GTA VI Save Lab es una versión modificada de Save Garage, no la oficial, y NotHGM no la hace, revisa, mantiene ni respalda. El motor de edición es Save Garage v1.36.2, incluido sin cambios junto con su [NOTICE](vendor/save-garage/NOTICE), sus [créditos](vendor/save-garage/CREDITS.md) y su [procedencia](vendor/save-garage/UPSTREAM.md). Save Garage parte de gta6-save-editor de CoreyLyu76 (el editor de dinero), y su lista de 61 trucos procede de GTA-VI-61-CheatCodes-Unlocker de EizoVoid.
+GTA VI Save Lab es una versión modificada de Save Garage, no la oficial, y NotHGM no la hace, revisa, mantiene ni respalda. El motor de edición es Save Garage v1.54.0, incluido sin cambios junto con su [NOTICE](vendor/save-garage/NOTICE), sus [créditos](vendor/save-garage/CREDITS.md) y su [procedencia](vendor/save-garage/UPSTREAM.md). Save Garage parte de gta6-save-editor de CoreyLyu76 (el editor de dinero), y 61 de sus 62 trucos proceden de GTA-VI-61-CheatCodes-Unlocker de EizoVoid. Sus [créditos](vendor/save-garage/CREDITS.md) nombran a todos los demás cuyo trabajo incluye.
 
 Mover partidas a la PS5 y desde ella depende de [GarlicTransfer](https://github.com/earthonion/GarlicTransfer), de earthonion, y de los voluntarios de GarlicSaves que mantienen sus equipos.
 
@@ -377,7 +405,7 @@ Licencia GNU GPL v3 con los términos adicionales de Save Garage; consulta [LICE
 
 ## Privacidad
 
-- Save Lab funciona en tu ordenador. No se conecta a una PS5 ni a ningún servicio de partidas.
+- Save Lab funciona en tu ordenador. No tiene código de red y no se conecta a una PS5 ni a ningún servicio de partidas. Sus enlaces se abren en tu navegador.
 - GarlicTransfer es distinto: sus funciones Decrypt y Encrypt suben tu partida a equipos voluntarios de GarlicSaves.
 - El informe `inspect` de la línea de comandos contiene la huella de tu partida; guárdalo junto a tus copias.
 - Cuando [nos avises de un problema](https://github.com/htsecurity/GTA-VI-Save-Lab/issues), no adjuntes nunca una partida y quita las rutas, huellas o nombres que prefieras no compartir.
