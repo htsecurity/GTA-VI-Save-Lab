@@ -427,6 +427,37 @@ class ServiceTest(unittest.TestCase):
         self.assertTrue(out.is_file())
         self.assertEqual(reply['result']['log'][-1], {'what': 'world', 'label': 'odd', 'from': 1.0, 'to': 'nan'})
 
+    def test_a_temporary_file_held_open_after_the_link_does_not_hide_a_written_save(self):
+        # A virus scanner on Windows can hold the temporary file, so removing it fails after the save was published.
+        svc = self.opened()
+        out = self.tmp / 'held.jsav'
+        real_unlink = Path.unlink
+
+        def held(path, *args, **kwargs):
+            if path.name.startswith('.save-lab-'):
+                raise PermissionError(13, 'The process cannot access the file', str(path))
+            return real_unlink(path, *args, **kwargs)
+        with mock.patch.object(Path, 'unlink', held):
+            reply = svc.handle(self.req('save', {'plan': {'cheats': 'all'}, 'output': str(out)}))
+        self.assertIn('result', reply, reply)
+        self.assertEqual(reply['result']['output'], str(out))
+        self.assertEqual(reply['result']['sha256'], hashlib.sha256(out.read_bytes()).hexdigest())
+
+    def test_a_temporary_file_that_cannot_be_removed_before_the_link_still_fails_the_save(self):
+        svc = self.opened()
+        out = self.tmp / 'not linked.jsav'
+        real_unlink = Path.unlink
+
+        def held(path, *args, **kwargs):
+            if path.name.startswith('.save-lab-'):
+                raise PermissionError(13, 'The process cannot access the file', str(path))
+            return real_unlink(path, *args, **kwargs)
+        with mock.patch.object(Path, 'unlink', held), \
+                mock.patch.object(os, 'link', side_effect=OSError(1, 'Operation not permitted')):
+            reply = svc.handle(self.req('save', {'plan': {'cheats': 'all'}, 'output': str(out)}))
+        self.assertIn('error', reply, reply)
+        self.assertFalse(out.exists())
+
     def test_json_safe_keeps_structure_and_turns_the_rest_into_text(self):
         self.assertEqual(service.json_safe({'a': [1, 2.5, None, True, float('inf')], 3: ('x', b'y')}),
                          {'a': [1, 2.5, None, True, 'inf'], '3': ['x', "b'y'"]})

@@ -18,6 +18,7 @@ import {
   runtimeTarget, serviceCaller, serviceSpawnSpec, toBridgeError,
 } from '../desktop/shell-core.mjs';
 import { TARGETS, buildLock, fetchPython, httpDownload } from '../scripts/fetch-python.mjs';
+import * as shell from '../desktop/shell-core.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tempDir = () => realpathSync(mkdtempSync(path.join(tmpdir(), 'save lab ñ ')));
@@ -582,4 +583,144 @@ test('the app has its own icon for every platform', () => {
   assert.deepEqual([ico.readUInt16LE(0), ico.readUInt16LE(2)], [0, 1]);
   const sizes = Array.from({ length: ico.readUInt16LE(4) }, (_, i) => ico[6 + i * 16] || 256);
   for (const size of [16, 32, 48, 256]) assert.ok(sizes.includes(size), `icon.ico lacks ${size} px`);
+});
+
+test('external links follow the allowlist', () => {
+  const { isAllowedExternal } = shell;
+  for (const url of [
+    'https://github.com/htsecurity/GTA-VI-Save-Lab',
+    'https://github.com/htsecurity/GTA-VI-Save-Lab/',
+    'https://github.com/htsecurity/GTA-VI-Save-Lab/releases/latest',
+    'https://github.com/htsecurity/GTA-VI-Save-Lab/issues/new?template=worked.yml',
+    'https://github.com/htsecurity/GTA-VI-Save-Lab#load-the-edited-save-on-your-ps5--step-by-step',
+    'https://github.com/NotHGM/save-garage',
+    'https://github.com/NotHGM/save-garage/blob/v1.54.0/README.md',
+    'https://github.com/earthonion/GarlicTransfer',
+    'https://github.com/earthonion/GarlicTransfer/releases',
+    'https://savegarage.dev/support',
+  ]) assert.equal(isAllowedExternal(url), true, url);
+  for (const url of [
+    'https://github.com.evil.com/htsecurity/GTA-VI-Save-Lab',
+    'https://evil.com/github.com/htsecurity/GTA-VI-Save-Lab',
+    'https://github.com/htsecurity/GTA-VI-Save-Lab-evil',
+    'https://github.com/htsecurity/GTA-VI-Save-Lab.evil',
+    'https://github.com/htsecurity',
+    'https://github.com/NotHGM/save-garage-evil/releases',
+    'http://github.com/htsecurity/GTA-VI-Save-Lab',
+    'https://user@github.com/htsecurity/GTA-VI-Save-Lab',
+    'https://user:pass@github.com/htsecurity/GTA-VI-Save-Lab',
+    'https://github.com:8443/htsecurity/GTA-VI-Save-Lab',
+    'https://www.github.com/htsecurity/GTA-VI-Save-Lab',
+    'https://savegarage.dev/support/evil',
+    'https://savegarage.dev/',
+    'https://savegarage.dev/supporters',
+    'javascript:alert(1)',
+    'file:///etc/passwd',
+    'data:text/html,hi',
+    'not a url',
+    '',
+    null,
+    undefined,
+  ]) assert.equal(isAllowedExternal(url), false, String(url));
+});
+
+test('show in folder accepts only the last saved path', async () => {
+  const { showInFolderTarget, rememberSaved } = shell;
+  const saved = path.join(tempDir(), 'Lucía story-edited.jsav');
+  assert.equal(showInFolderTarget(saved, saved), saved);
+  for (const [requested, last] of [[saved, null], [`${saved}x`, saved], [path.dirname(saved), saved], ['', saved],
+    [null, saved], [undefined, saved], [42, saved]]) {
+    assert.throws(() => showInFolderTarget(requested, last),
+      (err) => toBridgeError(err).data.key === 'show_in_folder_refused', String(requested));
+  }
+  // Main remembers the output of a successful save only, as the service reported it.
+  let last = null;
+  const replies = { save: { output: saved, sha256: 'b'.repeat(64), log: [] }, open: { name: 'x' } };
+  const caller = rememberSaved(async (method) => {
+    if (method === 'save' && last === saved) throw new shell.ServiceError('exists', 'output_exists', -32000);
+    return replies[method];
+  }, (output) => { last = output; });
+  await caller('open', { path: '/elsewhere.jsav' });
+  assert.equal(last, null);
+  assert.deepEqual(await caller('save', { plan: {}, output: saved }), replies.save);
+  assert.equal(last, saved);
+  await assert.rejects(caller('save', { plan: {}, output: '/other.jsav' }), /exists/);
+  assert.equal(last, saved);
+});
+
+// GitHub's heading anchors (github-slugger): lower case, punctuation dropped (accents and hyphens kept), spaces to '-'.
+const githubSlug = (heading) => heading.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, '').replace(/ /g, '-');
+
+function readmeStepLinks() {
+  const app = readFileSync(path.join(ROOT, 'ui', 'app.js'), 'utf8');
+  const block = /const README_PS5_STEPS = \{([^}]*)\}/.exec(app);
+  assert.ok(block, 'ui/app.js defines README_PS5_STEPS');
+  return Object.fromEntries([...block[1].matchAll(/(\w+): '([^']+)'/g)].map((match) => [match[1], match[2]]));
+}
+
+test('the PS5 step links point at the README headings in both languages', () => {
+  assert.equal(githubSlug('Load the edited save on your PS5 — step by step'),
+    'load-the-edited-save-on-your-ps5--step-by-step');
+  assert.equal(githubSlug('Práctica: ¿qué tal?'), 'práctica-qué-tal');
+  const links = readmeStepLinks();
+  assert.deepEqual(Object.keys(links).sort(), ['en', 'es']);
+  const files = { en: 'README.md', es: 'README.es.md' };
+  const pages = {
+    en: 'https://github.com/htsecurity/GTA-VI-Save-Lab',
+    es: 'https://github.com/htsecurity/GTA-VI-Save-Lab/blob/main/README.es.md',
+  };
+  for (const [lang, link] of Object.entries(links)) {
+    const url = new URL(link);
+    assert.equal(`${url.origin}${url.pathname}`, pages[lang], lang);
+    const anchor = decodeURIComponent(url.hash.slice(1));
+    const headings = readFileSync(path.join(ROOT, files[lang]), 'utf8').split('\n')
+      .filter((line) => /^#{1,6} /.test(line)).map((line) => line.replace(/^#+ /, ''));
+    const matching = headings.filter((heading) => githubSlug(heading) === anchor);
+    assert.equal(matching.length, 1, `${files[lang]} has one heading for #${anchor}`);
+    assert.match(matching[0], /PS5/);
+  }
+});
+
+// Every URL the editor page or the desktop shell can open. An XML namespace in an SVG is a name, not a link.
+const NOT_LINKS = new Set(['http://www.w3.org/2000/svg']);
+
+function emittedUrls() {
+  const urls = new Set();
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) { walk(file); continue; }
+      const text = readFileSync(file, 'utf8');
+      // A URL ends at whitespace, a quote, a backtick, a bracket or a closing parenthesis (the credit line's "(...)").
+      for (const [url] of text.matchAll(/https?:\/\/[^\s"'`<>()\\]+/g)) {
+        const clean = url.replace(/[.,;:]+$/, '');
+        if (!NOT_LINKS.has(clean)) urls.add(clean);
+      }
+    }
+  };
+  walk(path.join(ROOT, 'ui'));
+  walk(path.join(ROOT, 'desktop'));
+  return [...urls].sort();
+}
+
+test('every external URL the UI and the desktop shell can emit passes the allowlist', () => {
+  const urls = emittedUrls();
+  const links = readmeStepLinks();
+  for (const expected of ['https://github.com/htsecurity/GTA-VI-Save-Lab/issues/new?template=worked.yml',
+    'https://github.com/htsecurity/GTA-VI-Save-Lab/releases/latest',
+    'https://github.com/htsecurity/GTA-VI-Save-Lab/issues/new/choose',
+    'https://savegarage.dev/support', links.en, links.es]) {
+    assert.ok(urls.includes(expected), `the scan finds ${expected}`);
+  }
+  const refused = urls.filter((url) => !shell.isAllowedExternal(url));
+  assert.deepEqual(refused, []);
+});
+
+test('the "Did it work on your PS5?" form the after-save panel links to exists, Spanish first', () => {
+  const form = readFileSync(path.join(ROOT, '.github', 'ISSUE_TEMPLATE', 'worked.yml'), 'utf8');
+  const ids = [...form.matchAll(/^ {4}id: ([\w-]+)$/gm)].map((match) => match[1]);
+  for (const id of ['version', 'platform', 'edits', 'result']) assert.ok(ids.includes(id), id);
+  assert.ok(form.indexOf('No adjuntes nunca una partida') >= 0);
+  assert.ok(form.indexOf('No adjuntes nunca una partida') < form.indexOf('Never attach a save file'));
+  assert.match(form, /^name: "¿Te ha funcionado en tu PS5\? \/ Did it work on your PS5\?"$/m);
 });

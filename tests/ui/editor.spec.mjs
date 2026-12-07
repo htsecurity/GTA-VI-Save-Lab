@@ -1034,3 +1034,128 @@ test('outfits: keyboard focus stays on a ticked outfit after the page redraws', 
   await expect(remove).toBeChecked();
   await expect(remove).toBeFocused();
 });
+
+const REPO = 'https://github.com/htsecurity/GTA-VI-Save-Lab';
+const STEPS_EN = `${REPO}#load-the-edited-save-on-your-ps5--step-by-step`;
+const STEPS_ES = `${REPO}/blob/main/README.es.md#carga-la-partida-editada-en-tu-ps5-paso-a-paso`;
+
+// Links open in the user's browser through the desktop shell's allowlist: a new window, never the app's own.
+async function expectExternal(link, href) {
+  await expect(link).toHaveAttribute('href', href);
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+}
+
+test('after-save panel shows next steps', async ({ page }) => {
+  await openSave(page);
+  await saveCheats(page);
+  await expect(page.getByRole('status')).toContainText('Saved to /Users/tester/GTA VI/story-edited.jsav');
+  const panel = page.getByRole('region', { name: 'What to do next' });
+  await expect(panel).toBeVisible();
+  await expectExternal(panel.getByRole('link', { name: 'Next: put it back on your PS5 with GarlicTransfer' }), STEPS_EN);
+  await expectExternal(panel.getByRole('link', { name: 'Did it work on your PS5? Tell us' }),
+    `${REPO}/issues/new?template=worked.yml`);
+  await expect(panel).toContainText('If Save Lab helped you, a star helps other players find it.');
+  await expect(panel).not.toContainText('null');
+  await expectExternal(panel.getByRole('link', { name: 'GTA VI Save Lab on GitHub' }), REPO);
+  await panel.getByRole('button', { name: 'Show in folder' }).click();
+  expect(await page.evaluate(() => window.__fakeBridge.shownInFolder)).toEqual(['/Users/tester/GTA VI/story-edited.jsav']);
+  await page.getByLabel('Language').selectOption('es');
+  const panelEs = page.getByRole('region', { name: 'Qué hacer ahora' });
+  await expectExternal(panelEs.getByRole('link', { name: 'Siguiente: devuélvela a tu PS5 con GarlicTransfer' }), STEPS_ES);
+  await expect(panelEs).toContainText('Si te ha servido, una estrella ayuda a que otros jugadores lo encuentren.');
+  await expect(panelEs.getByRole('button', { name: 'Mostrar en la carpeta' })).toBeVisible();
+  await page.locator('#lang').selectOption('en');
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(page.getByRole('status')).toContainText('Saved to');
+});
+
+test('the after-save panel is only for a save that worked, and goes with the next save or file', async ({ page }) => {
+  await openSave(page, { saveError: 'output_folder' });
+  await saveCheats(page);
+  await expect(page.getByRole('status')).toContainText("can't create the file");
+  await expect(page.getByRole('region', { name: 'What to do next' })).toHaveCount(0);
+  await openSave(page, { saveDelay: 400 });
+  await saveCheats(page);
+  await expect(page.getByRole('region', { name: 'What to do next' })).toBeVisible();
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  await expect(page.getByRole('region', { name: 'What to do next' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'What to do next' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open another' }).click();
+  await expect(page.getByRole('tab', { name: 'Overview' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'What to do next' })).toHaveCount(0);
+});
+
+test('a refused Show in folder says so and keeps the saved message', async ({ page }) => {
+  await openSave(page, { showInFolderError: true });
+  await saveCheats(page);
+  const panel = page.getByRole('region', { name: 'What to do next' });
+  await panel.getByRole('button', { name: 'Show in folder' }).click();
+  await expect(panel.getByRole('alert')).toHaveText('Only the file Save Lab just saved can be shown in its folder.');
+  await expect(page.getByRole('status')).toContainText('Saved to');
+  await page.getByLabel('Language').selectOption('es');
+  await expect(page.getByRole('region', { name: 'Qué hacer ahora' }).getByRole('alert'))
+    .toHaveText('Solo se puede mostrar en su carpeta el archivo que Save Lab acaba de guardar.');
+});
+
+test('about shows the version and allowed links', async ({ page }) => {
+  await openSave(page);
+  await page.getByRole('tab', { name: 'About' }).click();
+  const panel = page.getByRole('tabpanel');
+  await expect(panel.getByTestId('about-version')).toHaveText('Save Lab 1.1.0 · engine 1.54.0');
+  await expectExternal(panel.getByRole('link', { name: 'GitHub', exact: true }), REPO);
+  await expectExternal(panel.getByRole('link', { name: 'Check for updates' }), `${REPO}/releases/latest`);
+  await expectExternal(panel.getByRole('link', { name: 'Report a problem' }), `${REPO}/issues/new/choose`);
+  await expectExternal(panel.getByRole('link', { name: 'Source code' }), `${REPO}/tree/main`);
+  await expectExternal(panel.getByRole('link', { name: CREDIT, exact: true }), 'https://github.com/NotHGM/save-garage');
+  await expectExternal(panel.getByRole('link', { name: 'Support Save Garage' }), 'https://savegarage.dev/support');
+  await expect(panel).toContainText('62 cheats');
+  await expect(panel).toContainText('Save Garage v1.54.0 notes');
+  await expect(panel).not.toContainText('1.36.2');
+  await page.getByLabel('Language').selectOption('es');
+  await expect(page.getByRole('tabpanel').getByTestId('about-version')).toHaveText('Save Lab 1.1.0 · motor 1.54.0');
+  await expect(page.getByRole('tabpanel')).toContainText('62 trucos');
+  await expect(page.getByRole('tabpanel')).toContainText('notas de Save Garage v1.54.0');
+  await expectExternal(page.getByRole('link', { name: 'Apoya a Save Garage' }), 'https://savegarage.dev/support');
+});
+
+test('about without a hello reply shows no made-up version', async ({ page }) => {
+  await openSave(page, { helloError: true });
+  await page.getByRole('tab', { name: 'About' }).click();
+  const panel = page.getByRole('tabpanel');
+  await expect(panel.getByRole('link', { name: 'GitHub', exact: true })).toBeVisible();
+  await expect(panel.getByTestId('about-version')).toHaveCount(0);
+  await expect(panel).not.toContainText('1.36.2');
+  await expect(panel).not.toContainText('{version}');
+});
+
+test('the Tested hint names the Save Garage v1.54.0 notes', async ({ page }) => {
+  await openSave(page);
+  await page.getByRole('tab', { name: 'Completion' }).click();
+  await expect(page.getByTestId('risk-part-gyms')).toHaveAttribute('title',
+    'Seen working in game, or confirmed on a PS5 in the Save Garage v1.54.0 notes.');
+  await page.getByLabel('Language').selectOption('es');
+  await expect(page.getByTestId('risk-part-gyms')).toHaveAttribute('title',
+    'Visto funcionando en el juego o confirmado en una PS5 según las notas de Save Garage v1.54.0.');
+});
+
+test('stats list never shows the word null', async ({ page }) => {
+  await openSave(page, { statsRows: 10 });
+  await page.getByRole('tab', { name: 'Stats' }).click();
+  await expect(page.getByText('Showing 14 of 14')).toBeVisible();
+  await expect(page.locator('#stats-body')).not.toContainText('null');
+  expect(await page.locator('#stats-body').evaluate(node => [...node.childNodes].some(child => child.nodeType === 3)))
+    .toBe(false);
+});
+
+test('other activities says it also unlocks menus in the game', async ({ page }) => {
+  await openSave(page);
+  await page.getByRole('tab', { name: 'Completion' }).click();
+  const box = page.getByRole('checkbox', { name: 'Other activities', exact: true });
+  await expect(box).toHaveAccessibleDescription(
+    "It also unlocks the arcade games, race series and drone venues in the game's menus.");
+  await page.getByLabel('Language').selectOption('es');
+  await expect(page.getByRole('checkbox', { name: 'Otras actividades', exact: true })).toHaveAccessibleDescription(
+    'También desbloquea los juegos arcade, las series de carreras y los recintos de drones en los menús del juego.');
+});

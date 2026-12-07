@@ -268,6 +268,8 @@ input[type="checkbox"][role="switch"]:disabled { opacity: 0.55; }
 .parts li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3); background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-sm); }
 .parts label { display: inline-flex; align-items: center; gap: var(--space-2); cursor: pointer; min-height: 28px; }
 .parts .is-unavailable { color: var(--color-text-muted); background: var(--color-surface-2); }
+.parts li.has-hint { flex-wrap: wrap; }
+.parts .part-hint { flex-basis: 100%; margin: 0; }
 
 /* stats */
 .search { max-width: 420px; display: block; }
@@ -277,6 +279,13 @@ input[type="checkbox"][role="switch"]:disabled { opacity: 0.55; }
 .about-credit { padding: var(--space-4); background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-left: 3px solid var(--color-accent); border-radius: var(--radius-md); }
 .credit-line { font-weight: var(--weight-medium); overflow-wrap: anywhere; }
 .plain-list { margin: 0; padding-left: var(--space-5); display: flex; flex-direction: column; gap: var(--space-1); }
+.about-version { color: var(--color-text-muted); }
+.about-links { display: flex; flex-direction: column; gap: var(--space-1); }
+.link-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+
+/* links open in the user's browser (desktop/shell-core.mjs isAllowedExternal) */
+.link { color: var(--color-accent); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.link:hover { color: var(--color-accent-hover); }
 
 /* ---------------------------------------------------------------- save bar */
 
@@ -290,6 +299,13 @@ input[type="checkbox"][role="switch"]:disabled { opacity: 0.55; }
 .save-status { flex: 1; min-width: 0; font-size: var(--text-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }
 .save-status.is-error { color: var(--color-danger); }
 .save-status.is-success { color: var(--color-success); }
+.savebar { flex-wrap: wrap; }
+.after-save { order: 4; flex-basis: 100%; display: flex; flex-direction: column; gap: var(--space-1);
+  padding-top: var(--space-2); border-top: var(--border-width) solid var(--color-border); }
+.after-save[hidden] { display: none; }
+.after-save p { margin: 0; }
+.after-save-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); font-size: var(--text-sm); }
+.after-save-close { margin-left: auto; }
 
 /* ---------------------------------------------------------------- footer */
 

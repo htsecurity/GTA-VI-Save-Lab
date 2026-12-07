@@ -557,6 +557,7 @@ def write_new_file(destination, data):
     parent = destination.parent.resolve(strict=True)
     fd, temporary = tempfile.mkstemp(prefix='.save-lab-', dir=parent)
     temporary = Path(temporary)
+    linked = False
     try:
         with os.fdopen(fd, 'wb') as stream:
             stream.write(data)
@@ -570,5 +571,12 @@ def write_new_file(destination, data):
             raise LabError('output_exists') from error
         except OSError as error:
             raise LabError('output_filesystem') from error
+        linked = True
     finally:
-        temporary.unlink()
+        try:
+            temporary.unlink()
+        except OSError:
+            # Once linked, the save is written: a temporary name another program still holds (a virus scanner on
+            # Windows) is left behind rather than reported as a failed save.
+            if not linked:
+                raise

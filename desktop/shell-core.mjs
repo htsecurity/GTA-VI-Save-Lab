@@ -92,6 +92,59 @@ export function serviceCaller(service) {
   };
 }
 
+/**
+ * The only pages the app opens in the user's browser: Save Lab's repo, Save Garage's repo, GarlicTransfer's repo (each
+ * with its sub-paths) and Save Garage's support page (that page only).
+ */
+export const EXTERNAL_LINKS = Object.freeze([
+  { host: 'github.com', path: '/htsecurity/GTA-VI-Save-Lab', subPaths: true },
+  { host: 'github.com', path: '/NotHGM/save-garage', subPaths: true },
+  { host: 'github.com', path: '/earthonion/GarlicTransfer', subPaths: true },
+  { host: 'savegarage.dev', path: '/support', subPaths: false },
+]);
+
+/**
+ * True only for an https URL on an allowlisted host with no user, password or port, whose path is an allowlisted one
+ * or, where sub-paths are allowed, starts with it followed by '/'. github.com.evil.com, GTA-VI-Save-Lab-evil, http:,
+ * javascript: and file: are all refused.
+ */
+export function isAllowedExternal(url) {
+  if (typeof url !== 'string') return false;
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port) return false;
+  return EXTERNAL_LINKS.some(({ host, path: prefix, subPaths }) => parsed.hostname === host
+    && (parsed.pathname === prefix || (subPaths && parsed.pathname.startsWith(`${prefix}/`))));
+}
+
+/**
+ * The path Show in folder may reveal: only the file the last successful save wrote (lastSaved), compared exactly.
+ * Anything else is refused with show_in_folder_refused.
+ */
+export function showInFolderTarget(requested, lastSaved) {
+  if (typeof requested !== 'string' || !requested || typeof lastSaved !== 'string' || requested !== lastSaved) {
+    throw new ServiceError('Only the file Save Lab just saved can be shown in its folder.', 'show_in_folder_refused',
+      null);
+  }
+  return lastSaved;
+}
+
+/**
+ * Wraps the saveLab:call relay: after a successful save, onSaved gets the output path the service reports writing.
+ * A failed save leaves the last one in place.
+ */
+export function rememberSaved(caller, onSaved) {
+  return async (method, params) => {
+    const result = await caller(method, params);
+    if (String(method) === 'save' && typeof result?.output === 'string' && result.output) onSaved(result.output);
+    return result;
+  };
+}
+
 /** Relays calls to the service over stdio, one JSON object per line, replies matched by id. */
 export class ServiceClient {
   #child;

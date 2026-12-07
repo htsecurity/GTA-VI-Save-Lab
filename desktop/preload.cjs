@@ -1,5 +1,5 @@
 // Sandboxed preload: the only bridge between the editor UI and the main process.
-// window.saveLab = { call(method, params), chooseFile(), chooseOutput(suggested), pathForFile(file) }
+// window.saveLab = { call(method, params), chooseFile(), chooseOutput(suggested), showInFolder(path), pathForFile(file) }
 // Failed calls reject with a plain object { name: 'SaveLabError', message, key, code, data: { key, values } } (key = LabError message id).
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld('saveLab', {
   chooseFile: () => invoke('saveLab:chooseFile'),
   // Rejects with key output_exists when the chosen file already exists.
   chooseOutput: (suggested) => invoke('saveLab:chooseOutput', typeof suggested === 'string' ? suggested : ''),
+  // Shows the file the last save wrote in the system's file manager; any other path is refused (show_in_folder_refused).
+  showInFolder: (filePath) => invoke('saveLab:showInFolder', typeof filePath === 'string' ? filePath : ''),
   // Drag and drop: the dropped File's real path (File.path no longer exists in Electron). '' for non-file drops.
   pathForFile: (file) => webUtils.getPathForFile(file),
 });

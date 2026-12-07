@@ -22,6 +22,26 @@
   // The game's own name for an outfit a player saves (engine outfits.label_name), shown in the page's language.
   const OUTFIT_DEFAULT_NAME = 'Outfit';
   const STATS_PAGE = 100;
+  // Pages the page links to, each written out whole: the desktop shell opens only allowlisted pages
+  // (desktop/shell-core.mjs EXTERNAL_LINKS), and tests/desktop.test.mjs checks every URL in ui/ against that list.
+  const LINKS = {
+    repo: 'https://github.com/htsecurity/GTA-VI-Save-Lab',
+    releases: 'https://github.com/htsecurity/GTA-VI-Save-Lab/releases/latest',
+    report: 'https://github.com/htsecurity/GTA-VI-Save-Lab/issues/new/choose',
+    source: 'https://github.com/htsecurity/GTA-VI-Save-Lab/tree/main',
+    worked: 'https://github.com/htsecurity/GTA-VI-Save-Lab/issues/new?template=worked.yml',
+    saveGarage: 'https://github.com/NotHGM/save-garage',
+    saveGarageSupport: 'https://savegarage.dev/support',
+  };
+  // The README section on loading the edited save on a PS5, per page language. The anchors are GitHub's slugs of the
+  // two headings; tests/desktop.test.mjs checks both headings still exist and slug to these anchors.
+  const README_PS5_STEPS = {
+    en: 'https://github.com/htsecurity/GTA-VI-Save-Lab#load-the-edited-save-on-your-ps5--step-by-step',
+    es: 'https://github.com/htsecurity/GTA-VI-Save-Lab/blob/main/README.es.md#carga-la-partida-editada-en-tu-ps5-paso-a-paso',
+  };
+  // Completion parts with a line of their own under the checkbox.
+  const PART_HINTS = { activities2: 'completion.activities2Hint' };
+  const CREDIT = 'Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)';
   const SEARCH_DELAY = 200;
   const OPEN_ERRORS = new Set(['jsav_required', 'invalid_sections', 'section_overlaps', 'duplicate_section',
     'unlock_lengths', 'missing_sections', 'unlock_structure', 'unlock_range', 'cheat_structure', 'duplicate_cheats',
@@ -37,12 +57,14 @@
     phase: 'open',            // open | loading | edit
     openError: null,
     openErrorFromFile: false, // the open/inspect call failed (not the dialog or the drop)
-    engine: null,
+    engine: null,             // hello.engine and hello.version; null when hello failed
+    version: null,
     file: null,               // {path, name, sha256, bytes}
     report: null,
     tab: 'overview',
     status: null,             // {kind: info | success | error, key, values}: translated when shown
     saving: false,
+    afterSave: null,          // {path, error}: the file the last save wrote, for the after-save panel
     edits: emptyEdits(),
     invalid: new Set(),
     completionAfter: null,
@@ -275,7 +297,7 @@
       const report = await bridge().call('inspect', { listCheats: true });
       if (current !== generation) return;
       Object.assign(state, {
-        phase: 'edit', file: { ...file, path }, report, tab: 'overview', status: null,
+        phase: 'edit', file: { ...file, path }, report, tab: 'overview', status: null, afterSave: null,
         edits: emptyEdits(), invalid: new Set(), completionAfter: null,
         stats: { query: '', rows: [], total: 0, error: null },
       });
@@ -284,7 +306,7 @@
       // The service may already hold the new file, so nothing of the previous one stays editable.
       Object.assign(state, {
         phase: 'open', openError: error, openErrorFromFile: true, file: null, report: null, status: null,
-        edits: emptyEdits(), invalid: new Set(), completionAfter: null,
+        afterSave: null, edits: emptyEdits(), invalid: new Set(), completionAfter: null,
       });
     }
     render();
@@ -1003,15 +1025,18 @@
     const list = h('ul', { class: 'parts', 'aria-label': t('completion.parts') });
     for (const part of completion.parts || []) {
       const name = STRINGS.en[`part.${part.key}`] ? t(`part.${part.key}`) : part.key;
+      const hintKey = PART_HINTS[part.key];
+      const hintId = hintKey ? `part-hint-${cssId(part.key)}` : null;
       const box = h('input', { type: 'checkbox', id: `part-${cssId(part.key)}`, checked: part.available && e.parts.has(part.key),
-        disabled: !part.available, onchange: event => {
+        'aria-describedby': hintId, disabled: !part.available, onchange: event => {
           if (event.target.checked) e.parts.add(part.key); else e.parts.delete(part.key);
           partsChanged();
         } });
-      list.append(h('li', { class: part.available ? null : 'is-unavailable' },
+      list.append(h('li', { class: [part.available ? null : 'is-unavailable', hintKey ? 'has-hint' : null].filter(Boolean).join(' ') || null },
         h('label', {}, box, h('span', {}, name)),
         part.available ? badge(part.risk === 'tested' ? 'tested' : 'experimental', `part-${part.key}`)
-          : h('span', { class: 'small muted' }, t('unavailable'))));
+          : h('span', { class: 'small muted' }, t('unavailable')),
+        hintKey ? h('p', { class: 'small muted part-hint', id: hintId }, t(hintKey)) : null));
     }
     const actions = h('div', { class: 'row-actions' },
       h('button', { class: 'button', type: 'button', id: 'completion-tested', onclick: () => {
@@ -1122,8 +1147,9 @@
           h('th', { scope: 'col' }, t('stats.type')), h('th', { scope: 'col' }, t('stats.value')))),
         tbody)),
       h('p', { class: 'small muted', id: 'stats-shown', tabindex: '-1' },
-        t('stats.shown', { shown: num(state.stats.rows.length), total: num(state.stats.total) })),
-      state.stats.rows.length < state.stats.total ? moreButton() : null);
+        t('stats.shown', { shown: num(state.stats.rows.length), total: num(state.stats.total) })));
+    // Element.append would write a skipped button as the text "null".
+    if (state.stats.rows.length < state.stats.total) holder.append(moreButton());
     // The rebuilt Show more button takes the focus back; once every row is shown, the "Showing n of n" line does.
     if (moreFocused) (document.getElementById('stats-more') || document.getElementById('stats-shown'))?.focus({ preventScroll: true });
   }
@@ -1164,15 +1190,35 @@
 
   // ---------------------------------------------------------------- about
 
+  // A link that opens in the user's browser: the desktop shell's window-open handler checks it against its allowlist.
+  // A plain link would navigate the app's own window, which the shell refuses, so nothing would open.
+  function externalLink(href, text, props = {}) {
+    return h('a', { class: 'link', href, target: '_blank', rel: 'noopener noreferrer', ...props }, text);
+  }
+
   function renderAbout() {
-    const engine = state.engine || '1.36.2';
+    // No made-up version when hello failed: the version line and the engine sentence are left out.
+    const version = state.version && state.engine
+      ? h('p', { class: 'about-version data', 'data-testid': 'about-version' },
+        t('about.version', { version: state.version, engine: state.engine }))
+      : null;
     return [
       panelHead(t('about.title')),
       h('p', { class: 'lede' }, t('about.lede')),
+      version,
+      h('nav', { class: 'about-links', 'aria-label': t('about.linksTitle') },
+        h('ul', { class: 'link-list' },
+          h('li', {}, externalLink(LINKS.repo, t('about.github'))),
+          h('li', {}, externalLink(LINKS.releases, t('about.updates'))),
+          h('li', {}, externalLink(LINKS.report, t('about.report'))),
+          h('li', {}, externalLink(LINKS.source, t('about.source')))),
+        h('p', { class: 'small muted' }, t('about.linksHint'))),
       h('section', { class: 'about-block about-credit' },
-        h('p', { class: 'credit-line', lang: 'en' }, 'Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)'),
+        h('p', { class: 'credit-line' },
+          externalLink(LINKS.saveGarage, CREDIT, { lang: 'en' }), ' · ',
+          externalLink(LINKS.saveGarageSupport, t('about.support'))),
         h('p', {}, t('about.modified')),
-        h('p', {}, t('about.engine', { version: engine }))),
+        state.engine ? h('p', {}, t('about.engine', { version: state.engine })) : null),
       h('section', { class: 'about-block' }, h('h3', {}, t('about.creditsTitle')), h('p', {}, t('about.credits'))),
       h('section', { class: 'about-block' }, h('h3', {}, t('about.disclaimerTitle')),
         h('ul', { class: 'plain-list' },
@@ -1207,6 +1253,49 @@
     const status = bar.querySelector('.save-status');
     status.className = `save-status${state.status ? ` is-${state.status.kind}` : ''}`;
     status.textContent = state.status ? t(state.status.key, state.status.values) : '';
+    renderAfterSave();
+  }
+
+  // The after-save panel sits under the status line, never in it: role=status keeps only "Saved to ...". It is rebuilt
+  // only when what it shows changes, so a redraw of the save bar doesn't take the focus off its button.
+  function renderAfterSave() {
+    const holder = document.getElementById('after-save');
+    if (!holder) return;
+    const after = state.afterSave;
+    const key = after ? JSON.stringify([state.lang, after.path, after.error ? errorText(after.error) : null]) : '';
+    if (holder.dataset.key === key) return;
+    const focused = holder.contains(document.activeElement) ? document.activeElement.id : null;
+    holder.dataset.key = key;
+    holder.hidden = !after;
+    // replaceChildren, like append, would write a skipped (null) part as the text "null".
+    holder.replaceChildren(...(after ? afterSaveContent(after).filter(Boolean) : []));
+    if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
+  }
+
+  function afterSaveContent(after) {
+    return [
+      h('div', { class: 'after-save-actions' },
+        h('button', { class: 'button button-small', type: 'button', id: 'after-save-folder', onclick: showInFolder },
+          t('save.showInFolder')),
+        externalLink(README_PS5_STEPS[state.lang] || README_PS5_STEPS.en, t('save.nextStep')),
+        externalLink(LINKS.worked, t('save.tellUs')),
+        h('button', { class: 'button button-quiet button-small after-save-close', type: 'button', id: 'after-save-close',
+          onclick: () => { state.afterSave = null; renderSaveBar(); } }, t('save.closePanel'))),
+      after.error ? h('p', { class: 'small field-error', role: 'alert' }, errorText(after.error)) : null,
+      h('p', { class: 'small muted' }, t('save.star'), ' ', externalLink(LINKS.repo, t('save.starLink'))),
+    ];
+  }
+
+  async function showInFolder() {
+    const after = state.afterSave;
+    if (!after) return;
+    try {
+      await bridge().showInFolder(after.path);
+      if (state.afterSave === after) state.afterSave = { path: after.path, error: null };
+    } catch (error) {
+      if (state.afterSave === after) state.afterSave = { path: after.path, error };
+    }
+    renderSaveBar();
   }
 
   async function saveCopy() {
@@ -1221,6 +1310,7 @@
     // Set before the dialog opens so a double click can't open a second one.
     state.saving = true;
     state.status = null;
+    state.afterSave = null;
     renderSaveBar();
     try {
       const output = await bridge().chooseOutput(suggestedOutput(state.file.path));
@@ -1233,7 +1323,9 @@
         return;
       }
       const result = await bridge().call('save', { plan, output });
-      state.status = statusOf('success', 'save.saved', { path: result.output || output });
+      const written = result.output || output;
+      state.status = statusOf('success', 'save.saved', { path: written });
+      state.afterSave = { path: written, error: null };
     } catch (error) {
       state.status = errorStatus(error);
     } finally {
@@ -1246,7 +1338,8 @@
     return h('div', { class: 'savebar', id: 'savebar' },
       h('span', { class: 'save-count' }),
       h('p', { class: 'save-status', role: 'status', 'aria-live': 'polite' }),
-      h('button', { class: 'button button-primary save-button', type: 'button', onclick: saveCopy }, t('save.button')));
+      h('button', { class: 'button button-primary save-button', type: 'button', onclick: saveCopy }, t('save.button')),
+      h('section', { class: 'after-save', id: 'after-save', 'aria-label': t('save.panel'), hidden: true }));
   }
 
   // ---------------------------------------------------------------- render
@@ -1308,6 +1401,7 @@
     try {
       const hello = await bridge().call('hello', {});
       state.engine = hello.engine || null;
+      state.version = hello.version || null;
     } catch { /* the version is only shown in About and Overview */ }
   }
 

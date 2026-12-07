@@ -10,8 +10,9 @@ import { fileURLToPath } from 'node:url';
 import { BrowserWindow, app, dialog, ipcMain, session, shell } from 'electron';
 
 import {
-  ServiceClient, WEB_PREFERENCES, bridgeHandler, chosenOutput, editorPageUrl, freeOutputPath, isAllowedNavigation,
-  missingResources, pythonExecutable, pythonPath, runtimeTarget, serviceCaller, serviceSpawnSpec,
+  ServiceClient, WEB_PREFERENCES, bridgeHandler, chosenOutput, editorPageUrl, freeOutputPath, isAllowedExternal,
+  isAllowedNavigation, missingResources, pythonExecutable, pythonPath, rememberSaved, runtimeTarget, serviceCaller,
+  serviceSpawnSpec, showInFolderTarget,
 } from './shell-core.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -77,8 +78,16 @@ async function bridgeHello(service) {
 }
 
 // Every handler answers only the bundled editor page and replies {ok, result} | {ok: false, error} (see preload.cjs).
+// Show in folder reveals only the file the last successful save wrote, as the service reported it.
 function registerBridge(service, window) {
-  ipcMain.handle('saveLab:call', bridgeHandler(uiDir, serviceCaller(service)));
+  let lastSaved = null;
+  ipcMain.handle('saveLab:call', bridgeHandler(uiDir, rememberSaved(serviceCaller(service), (output) => {
+    lastSaved = output;
+  })));
+  ipcMain.handle('saveLab:showInFolder', bridgeHandler(uiDir, async (requested) => {
+    shell.showItemInFolder(showInFolderTarget(requested, lastSaved));
+    return null;
+  }));
   ipcMain.handle('saveLab:chooseFile', bridgeHandler(uiDir, async () => {
     const { canceled, filePaths } = await dialog.showOpenDialog(window, { properties: ['openFile', 'dontAddToRecent'] });
     return canceled || filePaths.length === 0 ? null : filePaths[0];
@@ -112,9 +121,10 @@ function lockDown(window) {
   window.webContents.on('will-redirect', (event, url) => {
     if (!isAllowedNavigation(url, uiDir)) event.preventDefault();
   });
-  // Links such as the Save Garage credit open in the user's browser, never inside the app.
+  // Links such as the Save Garage credit open in the user's browser, never inside the app, and only the allowlisted
+  // pages (shell-core EXTERNAL_LINKS).
   window.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https:\/\//i.test(url)) shell.openExternal(url);
+    if (isAllowedExternal(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
 }

@@ -179,7 +179,9 @@
   };
 
   const methods = {
-    hello: () => ({ version: '1.1.0', engine: '1.54.0', languages: ['en', 'es'] }),
+    // helloError: the service never answers hello, so the page knows no version.
+    hello: () => (options.helloError ? internalFailure('hello failed')
+      : { version: '1.1.0', engine: '1.54.0', languages: ['en', 'es'] }),
     setLanguage: ({ lang }) => { state.language = lang; return {}; },
     open: ({ path }) => {
       state.lastOpen = { path };
@@ -246,6 +248,15 @@
           code: null, data: { key: 'output_exists', values: {} } };
       }
       return options.chooseOutput === undefined ? suggested : options.chooseOutput;
+    },
+    // The desktop shell shows only the file the last save wrote; showInFolderError: it refuses anyway.
+    async showInFolder(path) {
+      if (options.showInFolderError) {
+        throw { name: 'SaveLabError', message: 'Only the file Save Lab just saved can be shown in its folder.',
+          key: 'show_in_folder_refused', code: null, data: { key: 'show_in_folder_refused', values: {} } };
+      }
+      state.shownInFolder = [...(state.shownInFolder || []), path];
+      return null;
     },
     async pathForFile(file) {
       if (options.pathForFileError) throw new Error(options.pathForFileError);

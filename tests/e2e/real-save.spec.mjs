@@ -46,6 +46,30 @@ const stubDialogs = (open, save) => app.evaluate(({ dialog }, paths) => {
 const cssId = value => String(value).replace(/[^A-Za-z0-9_-]/g, '_');
 const luciaOutfits = report => (report.outfits?.characters || []).find(character => character.key === 'lucia');
 
+// The after-save panel through the real shell: Show in folder reaches showItemInFolder with the saved file only, and a
+// link reaches openExternal only when it is on the allowlist. Both are stubbed, so no window opens.
+async function checkAfterSavePanel(output) {
+  await app.evaluate(({ shell }) => {
+    globalThis.saveLabShown = [];
+    globalThis.saveLabOpened = [];
+    shell.showItemInFolder = (file) => { globalThis.saveLabShown.push(file); };
+    shell.openExternal = async (url) => { globalThis.saveLabOpened.push(url); };
+  });
+  const panel = page.getByRole('region', { name: 'What to do next' });
+  await panel.getByRole('button', { name: 'Show in folder' }).click();
+  await expect.poll(() => app.evaluate(() => globalThis.saveLabShown)).toEqual([output]);
+  const refused = await page.evaluate(() => window.saveLab.showInFolder('/elsewhere.jsav').then(() => null,
+    error => error.data.key));
+  expect(refused).toBe('show_in_folder_refused');
+  const next = panel.getByRole('link', { name: 'Next: put it back on your PS5 with GarlicTransfer' });
+  const href = await next.getAttribute('href');
+  // The refused look-alike goes first, so by the time the allowed link is recorded the refusal has been handled.
+  await page.evaluate(() => { window.open('https://github.com.evil.example/htsecurity/GTA-VI-Save-Lab'); });
+  await next.click();
+  await expect.poll(() => app.evaluate(() => globalThis.saveLabOpened)).toEqual([href]);
+  expect(app.windows()).toHaveLength(1);
+}
+
 async function shoot(name) {
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: true });
 }
@@ -84,6 +108,7 @@ test('open, edit money, outfits, completion and cheats, save, and read the copy 
   await page.getByRole('button', { name: 'Save edited copy' }).click();
   await expect(page.getByRole('status')).toContainText('Saved', { timeout: 60_000 });
   await shoot('saved');
+  await checkAfterSavePanel(output);
 
   const after = await page.evaluate(async file => {
     await window.saveLab.call('open', { path: file });

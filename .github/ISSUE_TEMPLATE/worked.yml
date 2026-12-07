@@ -1,0 +1,59 @@
+name: "¿Te ha funcionado en tu PS5? / Did it work on your PS5?"
+description: "Cuéntanos si la partida editada cargó en tu PS5. / Tell us whether the edited save loaded on your PS5."
+title: "[PS5] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **No adjuntes nunca una partida.** Las partidas pueden contener datos de tu cuenta. Describe lo que hiciste y lo que pasó.
+
+        **Never attach a save file.** Saves can contain account data. Describe what you did and what happened instead.
+  - type: input
+    id: version
+    attributes:
+      label: "Versión de Save Lab / Save Lab version"
+      description: "Está en Acerca de, o en el nombre del archivo que descargaste. / It is in About, or in the name of the file you downloaded."
+      placeholder: "1.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: "Ordenador donde editaste la partida / Computer you edited the save on"
+      options:
+        - "macOS (Apple Silicon)"
+        - "macOS (Intel)"
+        - "Windows"
+        - "Linux"
+        - "Línea de comandos (save_lab.py) / Command line (save_lab.py)"
+    validations:
+      required: true
+  - type: textarea
+    id: edits
+    attributes:
+      label: "Qué cambiaste / Which edits you made"
+      description: "Por ejemplo: dinero al máximo, gimnasios y descubrimientos, todos los conjuntos probados de Lucía. Sin cantidades ni nombres si prefieres no darlos. / For example: money to max, gyms and discoveries, all of Lucía's tested outfits. Leave out amounts or names you'd rather keep private."
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: "Resultado / Result"
+      options:
+        - "Cargó y los cambios se ven en el juego / It loaded and the edits show in game"
+        - "Cargó, pero algún cambio no se ve / It loaded, but some edits don't show"
+        - "No cargó o el juego dio un error / It didn't load or the game showed an error"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: "Detalles (opcional) / Details (optional)"
+      description: "Qué no se ve, el mensaje de error del juego, o cualquier otra cosa útil. / What doesn't show, the game's error message, or anything else useful."
+  - type: checkboxes
+    id: no-save
+    attributes:
+      label: "Privacidad / Privacy"
+      options:
+        - label: "No he adjuntado ninguna partida. / I did not attach a save file."
+          required: true
