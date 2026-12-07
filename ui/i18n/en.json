@@ -112,7 +112,7 @@
   "characters.maxAttributes": "Max out attributes for both",
   "characters.maxAttributesHint": "Fills the four capacity bars (tested on their own), and raises levels, skills and the special meter.",
   "characters.profile": "Criminal profile",
-  "characters.profileHint": "A temperament score from {min} to {max}. 0 is the clean score. Higher is better: a PS5 showed +4 as Professional.",
+  "characters.profileHint": "A temperament score from {min} to {max}. The clean score is 0. Higher is better: a PS5 showed +4 as Professional.",
   "characters.profileLabel": "Criminal profile: {who}",
   "characters.profileNowValue": "Now {value}",
   "characters.preset": "Clean score (0)",

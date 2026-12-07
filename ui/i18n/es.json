@@ -112,7 +112,7 @@
   "characters.maxAttributes": "Maximizar atributos de los dos",
   "characters.maxAttributesHint": "Llena las cuatro barras de capacidad (probadas por separado) y sube niveles, habilidades y el medidor especial.",
   "characters.profile": "Perfil criminal",
-  "characters.profileHint": "Una puntuación de temperamento de {min} a {max}. 0 es la puntuación limpia. Cuanto más alta, mejor: en una PS5, +4 se vio como Professional.",
+  "characters.profileHint": "Una puntuación de temperamento de {min} a {max}. La puntuación limpia es 0. Cuanto más alta, mejor: en una PS5, +4 se vio como Professional.",
   "characters.profileLabel": "Perfil criminal: {who}",
   "characters.profileNowValue": "Ahora {value}",
   "characters.preset": "Puntuación limpia (0)",
