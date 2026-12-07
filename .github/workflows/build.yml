@@ -95,6 +95,43 @@ jobs:
           else
             "${{ matrix.app }}" --smoke
           fi
+      # Every run that builds the installers (dist:win has no tag condition). NSIS reads /D= only as the last argument,
+      # unquoted even with spaces. The portable launcher (NSIS ExecWait) does not pass the app's stdout on, only its exit
+      # code, so the portable exe is checked by its exit code: --smoke exits 0 only after the engine check passed.
+      - name: Install the Windows setup and smoke the installed and portable apps from a non-ASCII folder
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $dir = 'C:\Temp\Señor Ñandú 100%'
+          $setup = @(Get-ChildItem -LiteralPath dist -Filter '*-setup.exe')
+          $portable = @(Get-ChildItem -LiteralPath dist -Filter '*-portable.exe')
+          if ($setup.Count -ne 1 -or $portable.Count -ne 1) {
+            throw "Expected one *-setup.exe and one *-portable.exe in dist, found $($setup.Count) and $($portable.Count)."
+          }
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Copy-Item -LiteralPath $setup[0].FullName, $portable[0].FullName -Destination $dir
+          $installer = Start-Process -FilePath (Join-Path $dir $setup[0].Name) -ArgumentList "/S /D=$dir\app" -Wait -PassThru
+          if ($installer.ExitCode -ne 0) { throw "The installer exited with $($installer.ExitCode)." }
+          $installed = Join-Path $dir 'app\GTA VI Save Lab.exe'
+          if (-not (Test-Path -LiteralPath $installed)) { throw "The installer did not create $installed." }
+          $apps = @(
+            @{ exe = $installed; needsLine = $true },
+            @{ exe = (Join-Path $dir $portable[0].Name); needsLine = $false }
+          )
+          foreach ($app in $apps) {
+            $out = Join-Path $env:RUNNER_TEMP 'smoke-out.txt'
+            $err = Join-Path $env:RUNNER_TEMP 'smoke-err.txt'
+            $run = Start-Process -FilePath $app.exe -ArgumentList '--smoke' -Wait -PassThru -NoNewWindow `
+              -RedirectStandardOutput $out -RedirectStandardError $err
+            $stdout = Get-Content -LiteralPath $out -Raw -Encoding utf8
+            Write-Output "$($app.exe) --smoke exited with $($run.ExitCode)"
+            Write-Output $stdout
+            Get-Content -LiteralPath $err -Raw -Encoding utf8 | Write-Output
+            if ($run.ExitCode -ne 0) { throw "$($app.exe) --smoke exited with $($run.ExitCode)." }
+            if ($app.needsLine -and $stdout -notmatch '(?m)^smoke: engine ok\r?$') {
+              throw "$($app.exe) --smoke did not print 'smoke: engine ok'."
+            }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: installers-${{ runner.os }}

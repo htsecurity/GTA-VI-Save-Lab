@@ -275,6 +275,23 @@ export function missingResources(resourcesDir, exists = existsSync) {
     .filter((file) => !exists(file));
 }
 
+/** What --smoke writes to the file it asks the service to open: plain text, so it is never a JSAV save. */
+export const SMOKE_NOT_A_SAVE = 'GTA VI Save Lab smoke test: this file is not a save.\n';
+
+/**
+ * The --smoke engine check: open on a file that is not a save. The service loads and hash-checks the engine before it
+ * reads the file, so only a refusal with jsav_required proves the engine loaded. Throws on anything else.
+ */
+export async function checkEngineLoads(call, notASavePath) {
+  try {
+    await call('open', { path: notASavePath });
+  } catch (err) {
+    if (err?.key === 'jsav_required') return;
+    throw new Error(`opening a file that is not a save gave ${err?.key ?? 'no key'}, not jsav_required: ${err?.message}`);
+  }
+  throw new Error('the editor service opened a file that is not a save');
+}
+
 /**
  * The save dialog's answer: the chosen path, or null when cancelled. A path that already exists is refused with
  * output_exists (the UI asks for a new name), because the service never overwrites a file whatever the dialog promised.

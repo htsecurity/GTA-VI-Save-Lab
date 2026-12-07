@@ -20,7 +20,7 @@ node scripts/fetch-python.mjs mac-arm64   # or mac-x64, win-x64, linux-x64
 
 ```sh
 npx electron .            # or: npm start
-npx electron . --smoke    # start the editor service, call hello, print the reply and exit
+npx electron . --smoke    # start the editor service, call hello, check the engine loads (prints "smoke: engine ok"), call hello through the editor page, exit 0 (1 on failure)
 ```
 
 ## Run the command line

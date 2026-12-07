@@ -236,6 +236,20 @@ test('--smoke checks the editor page and the Save Garage NOTICE are in the resou
   assert.deepEqual(missingResources(empty), [path.join(empty, 'vendor', 'save-garage', 'NOTICE')]);
 });
 
+test('--smoke engine check passes only when open refuses a non-save with jsav_required', async () => {
+  const opened = [];
+  const refusing = (key) => async (method, params) => {
+    opened.push([method, params]);
+    throw new shell.ServiceError('refused', key, null);
+  };
+  await shell.checkEngineLoads(refusing('jsav_required'), '/tmp/not a save.txt');
+  assert.deepEqual(opened, [['open', { path: '/tmp/not a save.txt' }]]);
+  await assert.rejects(shell.checkEngineLoads(refusing('engine_process'), 'x'), /engine_process/);
+  await assert.rejects(shell.checkEngineLoads(refusing(undefined), 'x'), /jsav_required/);
+  await assert.rejects(shell.checkEngineLoads(async () => ({ name: 'x' }), 'x'), /not a save/);
+  assert.ok(!shell.SMOKE_NOT_A_SAVE.startsWith('JSAV'));
+});
+
 // Needs the bundled Python (node scripts/fetch-python.mjs <target>); CI runs it on the packaged app instead.
 const devPython = runtimeTarget(process.platform, process.arch)
   && pythonExecutable(path.join(ROOT, 'build', 'python', runtimeTarget(process.platform, process.arch)), process.platform);
@@ -249,6 +263,7 @@ test('--smoke loads the editor page and calls hello through window.saveLab', { s
   const bridge = run.stdout.split('\n').find((line) => line.startsWith('smoke: bridge hello '));
   assert.ok(bridge, run.stdout);
   assert.equal(typeof JSON.parse(bridge.slice('smoke: bridge hello '.length)).version, 'string');
+  assert.ok(run.stdout.split('\n').includes('smoke: engine ok'), run.stdout);
 });
 
 // The app run from folders whose names contain '%': copies of desktop/, ui/ and package.json (main.mjs resolves its
@@ -267,6 +282,7 @@ test("--smoke works when the app's folder has a '%' in its name", { skip: smokeS
     const run = spawnSync(electron, [app, '--smoke'], { encoding: 'utf8', timeout: 45_000 });
     assert.equal(run.status, 0, `${name}: ${run.stdout}\n${run.stderr}`);
     assert.ok(run.stdout.includes('smoke: bridge hello '), `${name}: ${run.stdout}`);
+    assert.ok(run.stdout.split('\n').includes('smoke: engine ok'), `${name}: ${run.stdout}`);
   }
 });
 
@@ -554,6 +570,33 @@ test('CI runs on every push to main, so a release tag is never the first run', (
   const on = yml.slice(yml.indexOf('\non:'), yml.indexOf('\npermissions:'));
   assert.match(on, /\n  push:\n    branches: \[main\]\n    tags: \['v\*'\]\n/);
   assert.match(on, /\n  pull_request:\n/);
+});
+
+// The Windows leg installs the setup exe and smokes the installed and portable apps from a folder with non-ASCII
+// characters, spaces and a '%' in its name. Read as UTF-8; a Windows checkout may have CRLF line endings.
+test('CI: Windows installs the setup exe and smokes the installed and portable apps from a non-ASCII folder', () => {
+  const yml = readFileSync(path.join(ROOT, '.github', 'workflows', 'build.yml'), 'utf8').replaceAll('\r\n', '\n');
+  const start = yml.indexOf('- name: Install the Windows setup and smoke the installed and portable apps');
+  assert.ok(start > yml.indexOf('- name: Smoke test the packaged app'), 'after the unpacked smoke');
+  const end = yml.indexOf('- uses: actions/upload-artifact', start);
+  assert.ok(end > start, 'before the upload');
+  const step = yml.slice(start, end);
+  assert.match(step, /\n {8}if: runner\.os == 'Windows'\n/);
+  assert.doesNotMatch(step, /refs\/tags|github\.ref|github\.event_name/);
+  assert.match(step, /\n {8}shell: pwsh\n/);
+  assert.ok(step.includes("'C:\\Temp\\Señor Ñandú 100%'"), 'the non-ASCII folder');
+  assert.match(step, /\*-setup\.exe/);
+  assert.match(step, /\*-portable\.exe/);
+  assert.match(step, /Start-Process [^\n]*-ArgumentList "\/S \/D=\$dir\\app" -Wait -PassThru/);
+  assert.match(step, /\.ExitCode -ne 0/);
+  assert.match(step, /app\\GTA VI Save Lab\.exe/);
+  // Both apps run --smoke and must exit 0; the installed one must also print the engine line. The portable launcher
+  // (NSIS ExecWait) passes on only the app's exit code, not its stdout.
+  assert.match(step, /@\{ exe = \$installed; needsLine = \$true \}/);
+  assert.match(step, /@\{ exe = \(Join-Path \$dir \$portable\[0\]\.Name\); needsLine = \$false \}/);
+  assert.match(step, /Start-Process -FilePath \$app\.exe -ArgumentList '--smoke' -Wait -PassThru/);
+  assert.match(step, /if \(\$run\.ExitCode -ne 0\) \{ throw/);
+  assert.match(step, /\$app\.needsLine -and \$stdout -notmatch '\(\?m\)\^smoke: engine ok\\r\?\$'/);
 });
 
 test('the portable CLI zip carries the files its README links to', () => {

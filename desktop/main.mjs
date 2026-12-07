@@ -1,18 +1,21 @@
 // Electron main process: starts the bundled Python editor service and shows the local editor UI.
 //   electron . [--smoke]   --smoke: check the editor page and the Save Garage NOTICE are bundled, start the service,
-//                          call hello over stdio, then load the editor page in a hidden window and call hello through
-//                          its window.saveLab (preload, IPC and sender guard), print both, exit 0 (1 on failure).
+//                          call hello over stdio, open a temp file that is not a save and expect jsav_required (the
+//                          service loads the hash-locked engine first, so this proves it loads; prints "smoke: engine
+//                          ok"), then load the editor page in a hidden window and call hello through its
+//                          window.saveLab (preload, IPC and sender guard), print both, exit 0 (1 on failure).
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { BrowserWindow, app, dialog, ipcMain, session, shell } from 'electron';
 
 import {
-  ServiceClient, WEB_PREFERENCES, bridgeHandler, chosenOutput, editorPageUrl, freeOutputPath, isAllowedExternal,
-  isAllowedNavigation, missingResources, pythonExecutable, pythonPath, rememberSaved, runtimeTarget, serviceCaller,
-  serviceSpawnSpec, showInFolderTarget,
+  SMOKE_NOT_A_SAVE, ServiceClient, WEB_PREFERENCES, bridgeHandler, checkEngineLoads, chosenOutput, editorPageUrl,
+  freeOutputPath, isAllowedExternal, isAllowedNavigation, missingResources, pythonExecutable, pythonPath, rememberSaved,
+  runtimeTarget, serviceCaller, serviceSpawnSpec, showInFolderTarget,
 } from './shell-core.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -57,6 +60,8 @@ async function smoke() {
     const service = startService();
     const hello = await service.call('hello', {});
     console.log(JSON.stringify(hello));
+    await engineLoads(service);
+    console.log('smoke: engine ok');
     console.log(`smoke: bridge hello ${JSON.stringify(await bridgeHello(service))}`);
     await service.close();
     clearTimeout(timer);
@@ -64,6 +69,18 @@ async function smoke() {
   } catch (err) {
     console.error(`smoke: ${err.message}`);
     app.exit(1);
+  }
+}
+
+// Asks the service to open a temp file that is not a save (see checkEngineLoads); the file is gone before smoke exits.
+async function engineLoads(service) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'save-lab-smoke-'));
+  try {
+    const notASave = path.join(dir, 'not-a-save.txt');
+    writeFileSync(notASave, SMOKE_NOT_A_SAVE);
+    await checkEngineLoads((method, params) => service.call(method, params), notASave);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 }
 
