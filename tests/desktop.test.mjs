@@ -587,8 +587,11 @@ test('CI: Windows installs the setup exe and smokes the installed and portable a
   assert.ok(step.includes("'C:\\Temp\\Señor Ñandú 100%'"), 'the non-ASCII folder');
   assert.match(step, /\*-setup\.exe/);
   assert.match(step, /\*-portable\.exe/);
-  assert.match(step, /Start-Process [^\n]*-ArgumentList "\/S \/D=\$dir\\app" -Wait -PassThru/);
-  assert.match(step, /\.ExitCode -ne 0/);
+  // A lingering child process must fail the job in minutes, not hold it for the 6-hour default.
+  assert.match(step, /\n {8}timeout-minutes: \d+\n/);
+  assert.match(step, /Copy-Item -LiteralPath \$setup\[0\]\.FullName, \$portable\[0\]\.FullName -Destination \$dir/);
+  assert.match(step, /\$installer = Start-Process -FilePath \(Join-Path \$dir \$setup\[0\]\.Name\) -ArgumentList "\/S \/D=\$dir\\app" -Wait -PassThru/);
+  assert.match(step, /if \(\$installer\.ExitCode -ne 0\) \{ throw/);
   assert.match(step, /app\\GTA VI Save Lab\.exe/);
   // Both apps run --smoke and must exit 0; the installed one must also print the engine line. The portable launcher
   // (NSIS ExecWait) passes on only the app's exit code, not its stdout.

@@ -100,6 +100,7 @@ jobs:
       # code, so the portable exe is checked by its exit code: --smoke exits 0 only after the engine check passed.
       - name: Install the Windows setup and smoke the installed and portable apps from a non-ASCII folder
         if: runner.os == 'Windows'
+        timeout-minutes: 15
         shell: pwsh
         run: |
           $dir = 'C:\Temp\Señor Ñandú 100%'
