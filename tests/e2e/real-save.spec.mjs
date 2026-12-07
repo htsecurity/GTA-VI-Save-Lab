@@ -102,7 +102,7 @@ test('open, edit money, outfits, completion and cheats, save, and read the copy 
   await page.getByRole('tab', { name: 'Completion' }).click();
   await page.getByRole('button', { name: 'Select tested parts' }).click();
   await page.getByRole('tab', { name: 'Cheats' }).click();
-  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock every cheat listed' }).click();
   await shoot('planned');
 
   await page.getByRole('button', { name: 'Save edited copy' }).click();

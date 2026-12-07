@@ -25,7 +25,7 @@ Saved outfits, the bank's real limit from your BuckMe tier, and the Save Garage 
 - The bank goes up to your BuckMe tier's limit; savings and cash go up to the game's limit. The extra-stacks switch is now "Allow extra stacks past your BuckMe tier's limit" (still Experimental, off by default).
 - Cheats: the 62 cheats the engine knows, Super Jump included (still Experimental). On a save whose cheat table the engine doesn't recognise, cheats are not available and every other edit still works.
 - The criminal profile range is −100 to 4, as in the engine.
-- **Fill armour** adds the vest each character already owns to the inventory; if it isn't on, wear it from the wardrobe.
+- **Fill armour** gives the vest each character already owns its full armour; it doesn't put the vest on, so wear it from a wardrobe in the game.
 - An autosave result larger than the game can read is refused, with a pointer to a manual save.
 - Tested labels now cite the Save Garage v1.54.0 notes. Meditation and fencing stay Tested because v1.54.0 writes the same bytes for them as v1.36.2.
 - The credits link the attribution line and Save Garage's support page, as its NOTICE asks.

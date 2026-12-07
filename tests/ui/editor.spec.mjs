@@ -24,7 +24,7 @@ test('unlock all cheats and save a copy', async ({ page }) => {
   await page.goto(fileUrl('ui/index.html') + '?bridge=fake');
   await page.getByRole('button', { name: 'Open save' }).click();
   await page.getByRole('tab', { name: 'Cheats' }).click();
-  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock every cheat listed' }).click();
   await expect(page.getByText('Experimental')).toBeVisible();
   await page.getByRole('button', { name: 'Save edited copy' }).click();
   expect(await page.evaluate(() => window.__fakeBridge.lastSave.plan)).toEqual({ cheats: 'all' });
@@ -50,7 +50,7 @@ test('non-JSAV file shows the friendly error', async ({ page }) => {
 test('a bad second file leaves nothing of the first one to edit', async ({ page }) => {
   await openSave(page, { secondOpenError: 'jsav_required' });
   await page.getByRole('tab', { name: 'Cheats' }).click();
-  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock every cheat listed' }).click();
   await page.getByRole('button', { name: 'Open another' }).click();
   await expect(page.getByRole('alert')).toContainText("This isn't a decrypted GTA VI story save");
   await expect(page.getByRole('tab')).toHaveCount(0);
@@ -80,7 +80,7 @@ test('a save without stored balances explains why and other edits still save', a
   await expect(page.getByText('No balances to edit')).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(0);
   await page.getByRole('tab', { name: 'Cheats' }).click();
-  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock every cheat listed' }).click();
   await page.getByRole('button', { name: 'Save edited copy' }).click();
   expect((await lastSave(page)).plan).toEqual({ cheats: 'all' });
 });
@@ -93,7 +93,7 @@ test('a section the engine cannot read is unavailable on its own', async ({ page
   await expect(page.getByRole('checkbox', { name: /hoops/i })).toBeDisabled();
   await expect(page.getByRole('checkbox', { name: /gyms/i })).toBeEnabled();
   await page.getByRole('tab', { name: 'Cheats' }).click();
-  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock every cheat listed' }).click();
   await page.getByRole('button', { name: 'Save edited copy' }).click();
   expect((await lastSave(page)).plan).toEqual({ cheats: 'all' });
 });
@@ -101,7 +101,7 @@ test('a section the engine cannot read is unavailable on its own', async ({ page
 test('an existing output file is refused and nothing is written', async ({ page }) => {
   await openSave(page, { saveError: 'output_exists' });
   await page.getByRole('tab', { name: 'Cheats' }).click();
-  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock every cheat listed' }).click();
   await page.getByRole('button', { name: 'Save edited copy' }).click();
   await expect(page.getByRole('status')).toContainText('already exists');
   expect(await lastSave(page)).toBeNull();
@@ -111,7 +111,7 @@ test('choosing the input file as the output is refused before saving', async ({ 
   const source = '/Users/tester/GTA VI/story.jsav';
   await openSave(page, { path: source, chooseOutput: source });
   await page.getByRole('tab', { name: 'Cheats' }).click();
-  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock every cheat listed' }).click();
   await page.getByRole('button', { name: 'Save edited copy' }).click();
   await expect(page.getByRole('status')).toContainText('never overwrites');
   expect(await page.evaluate(() => window.__fakeBridge.saveAttempts)).toBe(0);
@@ -123,7 +123,7 @@ test('paths with spaces, accents and a drive letter stay unchanged', async ({ pa
   expect(await page.evaluate(() => window.__fakeBridge.lastOpen.path)).toBe(source);
   await expect(page.getByTestId('source-path')).toHaveText(source);
   await page.getByRole('tab', { name: 'Cheats' }).click();
-  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock every cheat listed' }).click();
   await page.getByRole('button', { name: 'Save edited copy' }).click();
   expect(await page.evaluate(() => window.__fakeBridge.lastSuggested)).toBe(`${source}-edited`);
   expect((await lastSave(page)).output).toBe(`${source}-edited`);
@@ -133,7 +133,7 @@ test('paths with spaces, accents and a drive letter stay unchanged', async ({ pa
 test('the suggested output keeps the extension last', async ({ page }) => {
   await openSave(page, { path: '/Users/tester/GTA.VI saves/story.jsav' });
   await page.getByRole('tab', { name: 'Cheats' }).click();
-  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock every cheat listed' }).click();
   await page.getByRole('button', { name: 'Save edited copy' }).click();
   expect(await page.evaluate(() => window.__fakeBridge.lastSuggested)).toBe('/Users/tester/GTA.VI saves/story-edited.jsav');
 });
@@ -399,7 +399,7 @@ test('an invalid value on another tab does not block saving', async ({ page }) =
   await page.getByRole('tab', { name: 'Characters' }).click();
   await page.getByRole('spinbutton', { name: 'Health' }).fill('999');
   await page.getByRole('tab', { name: 'Cheats' }).click();
-  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock every cheat listed' }).click();
   await page.getByRole('button', { name: 'Save edited copy' }).click();
   await expect(page.getByRole('status')).toContainText('Saved');
   expect((await lastSave(page)).plan).toEqual({ cheats: 'all' });
@@ -415,7 +415,7 @@ test('a failing open dialog shows an error', async ({ page }) => {
 test('a failing open dialog while editing keeps the loaded save and its edits', async ({ page }) => {
   await openSave(page);
   await page.getByRole('tab', { name: 'Cheats' }).click();
-  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock every cheat listed' }).click();
   await expect(page.locator('.save-count')).toHaveText('1 change');
   await page.evaluate(() => { window.__fakeBridgeOptions.chooseFileError = 'dialog broke'; });
   await page.getByRole('button', { name: 'Open another' }).click();
@@ -453,7 +453,7 @@ test('a dropped file opens', async ({ page }) => {
 test('a failing save dialog shows an error and saving can be retried', async ({ page }) => {
   await openSave(page, { chooseOutputError: 'save dialog broke' });
   await page.getByRole('tab', { name: 'Cheats' }).click();
-  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock every cheat listed' }).click();
   await page.getByRole('button', { name: 'Save edited copy' }).click();
   await expect(page.getByRole('status')).toContainText('save dialog broke');
   await expect(page.getByRole('button', { name: 'Save edited copy' })).toBeEnabled();
@@ -463,7 +463,7 @@ test('a failing save dialog shows an error and saving can be retried', async ({ 
 test('a double click opens one save dialog', async ({ page }) => {
   await openSave(page, { chooseOutputDelay: 300 });
   await page.getByRole('tab', { name: 'Cheats' }).click();
-  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock every cheat listed' }).click();
   await page.getByRole('button', { name: 'Save edited copy' }).dblclick();
   await expect(page.getByRole('status')).toContainText('Saved');
   expect(await page.evaluate(() => window.__fakeBridge.chooseOutputCalls)).toBe(1);
@@ -599,7 +599,7 @@ test('keyboard focus stays on the control after the page redraws', async ({ page
   await expect(stacks).toBeChecked();
   await expect(stacks).toBeFocused();
   await page.getByRole('tab', { name: 'Cheats' }).click();
-  const all = page.getByRole('button', { name: 'Unlock all cheats' });
+  const all = page.getByRole('button', { name: 'Unlock every cheat listed' });
   await all.focus();
   await page.keyboard.press('Enter');
   await expect(all).toBeFocused();
@@ -613,7 +613,7 @@ test('keyboard focus stays on the control after the page redraws', async ({ page
 test('the save message follows a language switch', async ({ page }) => {
   await openSave(page);
   await page.getByRole('tab', { name: 'Cheats' }).click();
-  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock every cheat listed' }).click();
   await page.getByRole('button', { name: 'Save edited copy' }).click();
   await expect(page.getByRole('status')).toContainText('Saved to');
   await page.getByLabel('Language').selectOption('es');
@@ -634,7 +634,7 @@ test('"Use cheats before finishing the story" waits until a cheat is picked', as
   await expect(before).toBeDisabled();
   await expect(before).not.toBeChecked();
   await expect(page.locator('.save-count')).toHaveText('No changes yet');
-  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock every cheat listed' }).click();
   await before.check();
   await page.getByRole('button', { name: 'Save edited copy' }).click();
   expect((await lastSave(page)).plan).toEqual({ cheats: 'all', allowBeforeEnding: true });
@@ -653,7 +653,7 @@ test('every UI string is used by the page', async () => {
 test('an existing file picked in the save dialog is refused before anything is saved', async ({ page }) => {
   await openSave(page, { chooseOutputExists: true });
   await page.getByRole('tab', { name: 'Cheats' }).click();
-  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock every cheat listed' }).click();
   await page.getByRole('button', { name: 'Save edited copy' }).click();
   await expect(page.getByRole('status')).toContainText('That file already exists. Choose a new name');
   expect(await page.evaluate(() => window.__fakeBridge.saveAttempts)).toBe(0);
@@ -664,7 +664,7 @@ test('an existing file picked in the save dialog is refused before anything is s
 
 async function saveCheats(page) {
   await page.getByRole('tab', { name: 'Cheats' }).click();
-  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock every cheat listed' }).click();
   await page.getByRole('button', { name: 'Save edited copy' }).click();
 }
 
@@ -737,7 +737,7 @@ test('a cheat table the engine cannot read leaves only Cheats unavailable, and t
   await openSave(page, { sections: { cheats: { available: false, reason: 'cheats_unavailable' } } });
   await page.getByRole('tab', { name: 'Cheats' }).click();
   await expect(page.getByRole('tabpanel')).toContainText('Not available for this save');
-  await expect(page.getByRole('button', { name: 'Unlock all cheats' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Unlock every cheat listed' })).toHaveCount(0);
   await page.getByRole('tab', { name: 'Characters' }).click();
   await page.getByRole('checkbox', { name: 'Fill armour' }).check();
   await page.getByRole('button', { name: 'Save edited copy' }).click();
@@ -991,7 +991,7 @@ test('an outfits section the engine cannot read is unavailable on its own', asyn
   await expect(page.getByRole('tabpanel')).toContainText('Not available for this save');
   await expect(page.getByRole('tabpanel').getByRole('checkbox')).toHaveCount(0);
   await page.getByRole('tab', { name: 'Cheats' }).click();
-  await page.getByRole('button', { name: 'Unlock all cheats' }).click();
+  await page.getByRole('button', { name: 'Unlock every cheat listed' }).click();
   await page.getByRole('button', { name: 'Save edited copy' }).click();
   expect((await lastSave(page)).plan).toEqual({ cheats: 'all' });
 });
