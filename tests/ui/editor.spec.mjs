@@ -141,6 +141,7 @@ test('the suggested output keeps the extension last', async ({ page }) => {
 test('money: to max, limits, warnings and the stacks switch', async ({ page }) => {
   const items = [
     { id: '0:912:bank', kind: 'bank', owner: 'family', value: 300000, max: 223844, maxStacks: 8723844, min: 1000 },
+    { id: '0:921:savings', kind: 'savings', owner: 'family', value: 2500000, max: 2000000, maxStacks: null, min: 0 },
     { id: '0:970:cash', kind: 'cash', owner: 'jason', value: 300, max: 20000, maxStacks: null, min: 0 },
   ];
   await openSave(page, { money: { items, note: null } });
@@ -148,14 +149,38 @@ test('money: to max, limits, warnings and the stacks switch', async ({ page }) =
   await expect(page.getByText("Balances of 0 aren't stored in the save")).toBeVisible();
   const stacks = page.getByRole('switch', { name: /extra stacks/i });
   await expect(stacks).not.toBeChecked();
+  await expect(page.getByText(
+    "Save Garage can store more than your BuckMe tier's limit in the bank by adding money stacks. Off by default.",
+  )).toBeVisible();
   await page.getByRole('button', { name: 'To max: Family, Bank' }).click();
-  await expect(page.getByText('would lower it to 223,844')).toBeVisible();
+  await expect(page.getByText(
+    "This balance holds 300,000, above your BuckMe tier's limit (223,844). To max would lower it to 223,844.",
+  )).toBeVisible();
+  // Savings and cash have the game's limit, not a BuckMe tier's.
+  await page.getByRole('button', { name: 'To max: Family, Savings' }).click();
+  await expect(page.getByText(
+    "This balance holds 2,500,000, above the game's limit (2,000,000). To max would lower it to 2,000,000.",
+  )).toBeVisible();
+  await expect(page.getByText('lets you spend')).toHaveCount(0);
+  await page.getByLabel('Language').selectOption('es');
+  await expect(page.getByText(
+    'Este saldo tiene 300.000, por encima del límite de tu nivel de BuckMe (223.844). Al máximo lo bajaría a 223.844.',
+  )).toBeVisible();
+  await expect(page.getByText(
+    'Este saldo tiene 2.500.000, por encima del límite del juego (2.000.000). Al máximo lo bajaría a 2.000.000.',
+  )).toBeVisible();
+  await expect(page.getByText(
+    'Save Garage puede guardar en el banco más del límite de tu nivel de BuckMe añadiendo montones de dinero. '
+    + 'Desactivado por defecto.',
+  )).toBeVisible();
+  await expect(page.getByText('te deja gastar')).toHaveCount(0);
+  await page.getByLabel('Idioma').selectOption('en');
   await page.getByRole('spinbutton', { name: 'New value: Jason, Cash' }).fill('25000');
   await expect(page.getByText('Enter a whole number from 0 to 20,000')).toBeVisible();
   await page.getByRole('spinbutton', { name: 'New value: Jason, Cash' }).fill('5000');
   await page.getByRole('button', { name: 'Save edited copy' }).click();
   expect((await lastSave(page)).plan).toEqual({
-    money: [{ id: '0:912:bank', to: 'max' }, { id: '0:970:cash', value: 5000 }],
+    money: [{ id: '0:912:bank', to: 'max' }, { id: '0:921:savings', to: 'max' }, { id: '0:970:cash', value: 5000 }],
   });
 });
 
@@ -228,11 +253,31 @@ test('money: the bank input is described by its tier and above-limit lines', asy
     .toHaveAttribute('aria-describedby', 'money-msg-0_921_savings');
 });
 
-test('money: lowering the bank warns about its future limit', async ({ page }) => {
+test('money: lowering the bank needs no warning about its limit', async ({ page }) => {
+  // On engine 1.54.0 the bank's limit follows its BuckMe tier: lowering the bank leaves the limit and the tier as they
+  // were (checked on temp copies of real saves).
   await openSave(page);
   await page.getByRole('tab', { name: 'Money' }).click();
   await page.getByRole('spinbutton', { name: 'New value: Family, Bank' }).fill('1100');
-  await expect(page.getByText('Lowering the bank also lowers')).toBeVisible();
+  await expect(page.locator('#money-msg-0_912_bank')).toBeEmpty();
+  await expect(page.getByText('Lowering the bank')).toHaveCount(0);
+});
+
+test('money: retyping the listed amount of a bank above its tier limit is no change', async ({ page }) => {
+  await openSave(page, { bankAboveLimit: true });
+  await page.getByRole('tab', { name: 'Money' }).click();
+  const bank = page.getByRole('spinbutton', { name: 'New value: Family, Bank' });
+  const risk = page.getByTestId('risk-money');
+  await bank.fill('400000');
+  await expect(risk).toHaveText('Experimental');
+  await bank.fill('650000');
+  await expect(page.getByText('Enter a whole number from')).toHaveCount(0);
+  await expect(bank).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(bank).not.toHaveClass(/is-invalid/);
+  await expect(risk).toHaveText('Tested');
+  await page.getByRole('spinbutton', { name: 'New value: Family, Savings' }).fill('600');
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect((await lastSave(page)).plan).toEqual({ money: [{ id: '0:921:savings', value: 600 }] });
 });
 
 test('money: the stacks switch raises the ceiling and is sent with the plan', async ({ page }) => {

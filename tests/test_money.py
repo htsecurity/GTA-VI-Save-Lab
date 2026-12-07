@@ -108,6 +108,15 @@ class MoneyTest(fake.FakeEngineTest):
         after = money.read_money(data, self.engine)['items'][0]
         self.assertEqual((after['value'], after['aboveLimit']), (500000, False))
 
+    def test_above_limit_is_a_boolean_on_every_kind(self):
+        """aboveLimit is value > max on every balance, not only the bank's (made-up values above each max)."""
+        for kind in money.KINDS:
+            with self.subTest(kind=kind):
+                limit = next(item['max'] for item in fake.MONEY_ITEMS if item['kind'] == kind)
+                story = self.money_story(**{kind: {'value': limit + 1}})
+                for item in money.read_money(story.data, self.engine)['items']:
+                    self.assertIs(item['aboveLimit'], item['kind'] == kind, item['id'])
+
     def test_inspect_reports_money(self):
         report = core.inspect(self.story, self.engine)
         self.assertEqual(report['money'], money.read_money(self.story.data, self.engine))

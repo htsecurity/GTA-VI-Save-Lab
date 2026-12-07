@@ -80,7 +80,9 @@
       levels: { max: { muscle: 4, cardio: 3, focus: 3 }, problem: null, risk: 'experimental', characters: [
         { key: 'lucia', name: 'Lucia', levels: levels(1, 1, 0), body: { problems: [], needsRepair: false } },
         { key: 'jason', name: 'Jason', ...JASON }],
-      repair: options.stuckJason ? { jason: { muscle: 3, body: 1 } } : null },
+      // Like levels._repair_choice: with a body to repair, muscle is left out and body is the record's strength, at
+      // most the top (Jason's 4 -> 3).
+      repair: options.stuckJason ? { jason: { body: 3 } } : null },
       world: { clock: { hour: 14, minute: 5 }, health: 180, healthMax: 250, armour: 20, armourMax: 100 },
       cheats: { unlocked: 3, known: 62, completed_trackers: 3, before_ending: false, entries: CHEATS },
       money: options.money ?? MONEY,

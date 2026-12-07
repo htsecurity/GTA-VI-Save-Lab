@@ -202,6 +202,8 @@ MESSAGES = {
     'change_bank': ('Cuenta bancaria', 'Bank account'),
     'change_outfit_slot': ('Hueco de conjunto {number} ({owner})', 'Saved outfit slot {number} ({owner})'),
     'change_outfit_empty': ('Vacío', 'Empty'),
+    # A leftover: a name the game left in a slot with no garments.
+    'change_outfit_leftover': ('Vaciado por el juego', 'Emptied by the game'),
     'change_outfit_saved': ('Conjunto guardado', 'Saved outfit'),
     # The name the game gives an outfit a player saves ("Outfit" in the English game).
     'change_outfit_default': ('Conjunto', 'Outfit'),

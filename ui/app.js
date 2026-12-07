@@ -422,10 +422,9 @@
     const edit = state.edits.money.get(item.id);
     if (!edit) return messages;
     if (edit.to === 'max' && !state.edits.moneyStacks && item.value > item.max) {
-      messages.push({ kind: 'warn', text: t('money.wouldLower', { value: num(item.value), max: num(item.max) }) });
-    }
-    if (item.kind === 'bank' && moneyTarget(item) < item.value) {
-      messages.push({ kind: 'warn', text: t('money.lowerBank') });
+      // The bank's max is its BuckMe tier's limit; savings and cash have the game's own limit.
+      const key = item.kind === 'bank' ? 'money.wouldLowerBank' : 'money.wouldLower';
+      messages.push({ kind: 'warn', text: t(key, { value: num(item.value), max: num(item.max) }) });
     }
     return messages;
   }
@@ -511,11 +510,14 @@
     input.addEventListener('input', () => {
       const raw = input.value.trim();
       const value = Number(raw);
-      const ok = raw !== '' && Number.isInteger(value) && value >= (item.min ?? 0) && value <= moneyCeiling(item);
+      // The listed amount is no change, even for a bank above its tier's limit, so it is never out of range.
+      const same = raw !== '' && value === item.value;
+      const ok = same
+        || (raw !== '' && Number.isInteger(value) && value >= (item.min ?? 0) && value <= moneyCeiling(item));
       setInvalid(`money:${item.id}`, !ok);
       input.classList.toggle('is-invalid', !ok);
       input.setAttribute('aria-invalid', String(!ok));
-      if (!ok || value === item.value) state.edits.money.delete(item.id);
+      if (!ok || same) state.edits.money.delete(item.id);
       else state.edits.money.set(item.id, { value });
       showMessages();
       refreshMoneyRisk();

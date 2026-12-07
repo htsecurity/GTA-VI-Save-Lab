@@ -250,15 +250,22 @@ def check_character(character, spec):
     return {'add': adds, 'clear': clears, 'place': placement(character, adds, clears)}
 
 
+def plan_add(edit, outfit_id):
+    """One add of a character's choice with all of the plan's clears: the room an add into a vacant slot has can
+    depend on a clear elsewhere (the limit of 10 in use), so its dry run carries them all."""
+    return {'add': [outfit_id], 'clear': edit['clear'], 'place': {outfit_id: edit['place'][outfit_id]}}
+
+
 def check_unlocks(data, choice, snapshot, engine):
     """Refuse, before anything is written, an add of the choice whose engine write alone would change the unlock lists
-    or the cheats (outfit_changes_unlocks, naming the outfits): the report's dry run, at the slot the plan gives it."""
+    or the cheats (outfit_changes_unlocks, naming the outfits): the report's dry run, at the slot the plan gives it,
+    with the plan's clears."""
     raw = {character['key']: character for character in call_engine(engine.outfits.read, data)['characters']}
     changes = unlock_probe(data, engine, snapshot)
     for who, edit in choice.items():
         by_id = {outfit['id']: outfit for outfit in raw[who]['outfits']}
-        blocked = [by_id[outfit_id] for outfit_id in edit['add'] if brings_garments(by_id[outfit_id]) and changes(
-            who, single_add(outfit_id, edit['place'][outfit_id], clear=edit['place'][outfit_id] in edit['clear']))]
+        blocked = [by_id[outfit_id] for outfit_id in edit['add']
+                   if brings_garments(by_id[outfit_id]) and changes(who, plan_add(edit, outfit_id))]
         if blocked:
             raise LabError('outfit_changes_unlocks', who=OWNER_NAMES[who],
                            names=', '.join(display_name(outfit) for outfit in blocked))

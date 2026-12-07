@@ -194,11 +194,22 @@ class OutfitsTest(fake.FakeEngineTest):
             lucia = edits['outfits']['lucia']
             return real_apply(data, {**edits, 'outfits': {'lucia': {**lucia, 'clear': ['6d89bedc']}}})
 
-        for engine_apply in (skipping, clearing_another):
+        def dropping_the_clear(data, edits):
+            """An engine that adds but leaves the slot the plan clears as it was."""
+            lucia = edits['outfits']['lucia']
+            return real_apply(data, {**edits, 'outfits': {'lucia': {**lucia, 'clear': []}}})
+
+        def changing_the_other_character(data, edits):
+            """An engine that also empties a slot of Jason, whom the plan doesn't touch."""
+            return real_apply(data, {**edits, 'outfits': {**edits['outfits'], 'jason': {'clear': ['ca6379ea']}}})
+
+        adds = {'outfits': {'lucia': {'add': ['l-b', 'l-c']}}}
+        add_and_clear = {'outfits': {'lucia': {'add': ['l-b'], 'clear': ['fd375f91']}}}
+        for engine_apply, plan in ((skipping, adds), (clearing_another, adds), (dropping_the_clear, add_and_clear),
+                                   (changing_the_other_character, adds)):
             with self.subTest(engine_apply=engine_apply.__name__), \
                     mock.patch.object(self.engine.savedit, 'apply', engine_apply):
-                self.assert_lab_error('outfits_verification', lambda: self.apply(
-                    {'outfits': {'lucia': {'add': ['l-b', 'l-c']}}}))
+                self.assert_lab_error('outfits_verification', lambda: self.apply(plan))
 
     def test_outfit_add_that_changes_unlocks_is_refused(self):
         """The backstop after the write: an engine whose combined write changes the unlock lists, though each add's own
@@ -291,6 +302,37 @@ class OutfitsTest(fake.FakeEngineTest):
                 text = i18n.translate(language, error.message_id, **error.values)
                 self.assertIn(words, text)
                 self.assertIn('Beach Day', text)
+
+    def test_dry_run_carries_the_plans_clears_when_the_add_needs_their_room(self):
+        """Jason with the hidden slot held, 10 in use and one listed slot vacant (room 0): a plan that clears one slot
+        and adds an outfit places the add into the vacant slot, and only the clear makes room for it. The dry run must
+        carry that clear, or the engine skips the add there and the unlock change shows only after the real write."""
+        slots = list(fake.JASON_SLOTS)
+        slots[2], slots[5] = None, fake.SAVED     # 880274e1 vacant, the hidden a1205245 held
+        jason = fake.outfit_character(slots)
+        story = self.story_of(fake.outfits_fixture(jason=jason, garment_states={fake.GARMENT_SWAMP: 0}))
+        room = self.character('jason', story)['room']
+        self.assertEqual((room['free'], room['empty'], room['inUse']), (0, 1, 10))
+        for outfit_id, blocked in (('j-c', True), ('j-b', False)):
+            plan = {'outfits': {'jason': {'add': [outfit_id], 'clear': ['ca6379ea']}}}
+            choice = outfits.check_plan(self.section(story), plan['outfits'])
+            self.assertEqual(choice['jason']['place'], {outfit_id: '880274e1'})
+            writes = []
+            real_apply = self.engine.savedit.apply
+
+            def recording(data, edits):
+                writes.append(sorted(edits))
+                return real_apply(data, edits)
+
+            with self.subTest(outfit_id=outfit_id), mock.patch.object(self.engine.savedit, 'apply', recording):
+                if blocked:
+                    self.assert_lab_error('outfit_changes_unlocks', lambda: self.apply(
+                        {'character': {'health': 50}, **plan}, story), who='Jason', names='Swamp Run')
+                    self.assertTrue(all(keys == ['outfits'] for keys in writes))
+                else:
+                    data, _ = self.apply(plan, story)
+                    self.assertEqual(self.outfit_of(data, 'jason', outfit_id)['slot'], '880274e1')
+                    self.assertEqual(self.slots_of(data, 'jason')['ca6379ea']['empty'], True)
 
     # Read-backs
 
@@ -385,6 +427,20 @@ class OutfitsTest(fake.FakeEngineTest):
         self.assertEqual(lucia['room'], {'free': 2, 'empty': 3, 'leftovers': 1, 'inUse': 8, 'over': False,
                                          'limit': 10})
 
+    def test_leftover_slot_reads_emptied_by_the_game_in_the_preview(self):
+        """A leftover keeps a name but no garments: the preview says the game emptied it, not that it held the outfit
+        its name reads."""
+        plan = {'outfits': {'lucia': {'add': ['l-b', 'l-c', 'l-d'], 'clear': ['fd375f91']}}}
+        svc = Service(lambda: self.engine)
+        call = lambda method, **params: svc.handle({'jsonrpc': '2.0', 'id': 1, 'method': method, 'params': params})
+        self.assertIn('result', call('open', path=str(self.source)))
+        for language, label, emptied in (('en', 'Saved outfit slot 4 (Lucía)', 'Emptied by the game'),
+                                         ('es', 'Hueco de conjunto 4 (Lucía)', 'Vaciado por el juego')):
+            with self.subTest(language=language):
+                call('setLanguage', lang=language)
+                changes = call('preview', plan=plan)['result']['changes']
+                self.assertIn({'label': label, 'from': emptied, 'to': 'Beach Day'}, changes)
+
     # Plan shape, the other edits, and the copy
 
     def test_outfits_plan_shape_is_checked(self):
@@ -433,7 +489,7 @@ class OutfitsTest(fake.FakeEngineTest):
         for message_id in ('outfits_list', 'unknown_outfit', 'outfit_slot_not_removable', 'outfit_already_saved',
                            'outfit_no_room', 'outfits_verification', 'outfits_changed_unlocks',
                            'outfit_changes_unlocks', 'change_outfit_slot', 'change_outfit_empty',
-                           'change_outfit_saved', 'change_outfit_default'):
+                           'change_outfit_saved', 'change_outfit_default', 'change_outfit_leftover'):
             with self.subTest(message_id=message_id):
                 spanish, english = (i18n.translate(lang, message_id, **values) for lang in ('es', 'en'))
                 self.assertNotEqual(spanish, english)
