@@ -200,6 +200,9 @@ input[type="checkbox"][role="switch"]:disabled { opacity: 0.55; }
 .table tbody th { font-weight: var(--weight-medium); }
 .table .num { text-align: right; white-space: nowrap; }
 .table tr.is-changed > * { background: var(--color-accent-soft); }
+.table tr.has-note > * { border-bottom: 0; }
+.table tr.money-note > td { padding-top: 0; }
+.money-note p + p { margin-top: var(--space-1); }
 .cell-input { min-width: 170px; }
 .money .cell-input .input { max-width: 220px; }
 .cell-messages { display: flex; flex-direction: column; gap: var(--space-1); margin-top: var(--space-1); max-width: 34ch; }

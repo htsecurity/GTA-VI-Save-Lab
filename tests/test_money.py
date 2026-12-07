@@ -61,14 +61,45 @@ class MoneyTest(fake.FakeEngineTest):
     def test_read_money_lists_bank_savings_and_cash_with_owners_and_limits(self):
         self.assertEqual(money.read_money(self.story.data, self.engine), {'items': [
             {'id': '0:912:bank', 'kind': 'bank', 'owner': 'family', 'value': 1200, 'min': 1000, 'max': 223844,
-             'maxStacks': 8723844},
+             'maxStacks': 8723844, 'tier': 'gold', 'aboveLimit': False},
             {'id': '0:921:savings', 'kind': 'savings', 'owner': 'family', 'value': 500, 'min': 0, 'max': 2000000,
-             'maxStacks': None},
+             'maxStacks': None, 'tier': None, 'aboveLimit': False},
             {'id': '0:970:cash', 'kind': 'cash', 'owner': 'lucia', 'value': 300, 'min': 0, 'max': 20000,
-             'maxStacks': None},
+             'maxStacks': None, 'tier': None, 'aboveLimit': False},
             {'id': '1:288:cash', 'kind': 'cash', 'owner': 'jason', 'value': 150, 'min': 0, 'max': 20000,
-             'maxStacks': None},
+             'maxStacks': None, 'tier': None, 'aboveLimit': False},
         ], 'note': None})
+
+    def bank_fixture(self, **bank):
+        """The money fixture with its bank row changed as given (made-up values)."""
+        items = [dict(item, **bank) if item['kind'] == 'bank' else item for item in fake.MONEY_ITEMS]
+        self.source.write_bytes(fake.money_fixture(items))
+        return core.open_story(self.source, self.engine)
+
+    def test_empty_bank_row_is_not_listed(self):
+        story = self.bank_fixture(value=0, empty=True, experimental=True)
+        listed = money.read_money(story.data, self.engine)['items']
+        self.assertNotIn('bank', [item['kind'] for item in listed])
+        self.assertEqual(len(listed), len(self.items) - 1)
+        self.assert_lab_error('unknown_money', lambda: core.apply(
+            story, {'money': [{'id': self.bank['id'], 'to': 'max'}]}, self.engine), id=self.bank['id'])
+
+    def test_bank_tier_is_reported(self):
+        story = self.bank_fixture(max=500000, maxStacks=9000000, tier='gold')
+        bank, *others = money.read_money(story.data, self.engine)['items']
+        self.assertEqual((bank['kind'], bank['tier'], bank['max']), ('bank', 'gold', 500000))
+        self.assertEqual([item['tier'] for item in others], [None, None, None])
+
+    def test_bank_above_tier_limit_is_reported_unclamped(self):
+        story = self.bank_fixture(value=600000, max=500000, maxStacks=9000000, tier='gold', extraRows=3)
+        bank = money.read_money(story.data, self.engine)['items'][0]
+        self.assertEqual((bank['value'], bank['max'], bank['aboveLimit']), (600000, 500000, True))
+        self.assertEqual([item['aboveLimit'] for item in self.items], [False] * len(self.items))
+        self.assert_lab_error('money_above_max', lambda: core.apply(
+            story, {'money': [{'id': bank['id'], 'value': 500001}]}, self.engine), max=500000)
+        data, _ = core.apply(story, {'money': [{'id': bank['id'], 'to': 'max'}]}, self.engine)
+        after = money.read_money(data, self.engine)['items'][0]
+        self.assertEqual((after['value'], after['aboveLimit']), (500000, False))
 
     def test_inspect_reports_money(self):
         report = core.inspect(self.story, self.engine)

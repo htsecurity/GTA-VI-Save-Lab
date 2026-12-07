@@ -181,6 +181,33 @@ test('stats: an invalid value hidden by a new search no longer blocks saving', a
   expect((await lastSave(page)).plan).toEqual({ advanced: true, stats: [{ key: 'sp1:kills_0', value: 7 }] });
 });
 
+test('money shows the BuckMe tier', async ({ page }) => {
+  await openSave(page);
+  await page.getByRole('tab', { name: 'Money' }).click();
+  await expect(page.getByText('BuckMe tier: Gold. The game raises the limit as the story goes on')).toBeVisible();
+  await expect(page.getByText("Max is your BuckMe tier's limit for the bank, and the game's limit for savings and cash."))
+    .toBeVisible();
+  await expect(page.getByText("above your BuckMe tier's limit")).toHaveCount(0);
+  await expect(page.getByText('BuckMe tier:')).toHaveCount(1);
+  await page.getByLabel('Language').selectOption('es');
+  await expect(page.getByText('Nivel de BuckMe: Oro. El juego sube el límite según avanza la historia')).toBeVisible();
+});
+
+test('money flags a bank above its tier limit', async ({ page }) => {
+  await openSave(page, { bankAboveLimit: true });
+  await page.getByRole('tab', { name: 'Money' }).click();
+  const bank = page.getByRole('row', { name: /Family Bank/ });
+  await expect(bank.getByRole('cell', { name: '650,000', exact: true })).toBeVisible();
+  await expect(page.getByText(
+    "This balance is above your BuckMe tier's limit (500,000). The game doesn't spend the money above the limit.",
+  )).toBeVisible();
+  await page.getByRole('button', { name: 'To max: Family, Bank' }).click();
+  await page.getByRole('button', { name: 'Save edited copy' }).click();
+  expect((await lastSave(page)).plan).toEqual({ money: [{ id: '0:912:bank', to: 'max' }] });
+  await page.getByLabel('Language').selectOption('es');
+  await expect(page.getByText('Este saldo supera el límite de tu nivel de BuckMe (500.000).')).toBeVisible();
+});
+
 test('money: lowering the bank warns about its future limit', async ({ page }) => {
   await openSave(page);
   await page.getByRole('tab', { name: 'Money' }).click();

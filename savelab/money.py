@@ -1,9 +1,13 @@
 """Money in a story save: the bank (BuckMe checking), Family Savings and each character's cash.
 
-Each balance goes up to what the game lets you spend (``max`` in Save Garage's ``money.scan``). The bank can also take
-extra $85,000 stacks up to ``maxStacks``, but a player could not spend them in game, so a plan asks for them with
-``moneyStacks: true``. A balance of 0 is not stored in the save, so it is not listed and cannot be edited.
-An account cannot go below ``min``: the money in its boxes of unknown capacity, which the engine keeps as it is.
+Each balance goes up to what the game lets you spend (``max`` in Save Garage's ``money.scan``). For the bank that is
+the limit of the save's BuckMe tier (``tier``, the highest of BuckMe's own boxes the save holds). A bank can hold more
+than its limit (extra rows under BuckMe's own boxes, which the game doesn't spend): its real ``value`` is listed with
+``aboveLimit``, and any new amount up to ``max`` is accepted. The bank can also take extra $85,000 stacks up to
+``maxStacks``, but a player could not spend them in game, so a plan asks for them with ``moneyStacks: true``.
+A balance of 0 is not stored in the save, so it is not listed and cannot be edited; nor is a bank row the engine marks
+``empty`` (BuckMe's boxes with no money row). An account cannot go below ``min``: the money in its boxes of unknown
+capacity, which the engine keeps as it is.
 """
 
 from savelab.errors import LabError, call_engine
@@ -47,26 +51,32 @@ def to_item(raw, floor):
         'min': floor,
         'max': raw['max'],
         'maxStacks': raw.get('maxStacks'),
+        'tier': raw.get('tier') if raw['kind'] == 'bank' else None,
+        'aboveLimit': raw['value'] > raw['max'],
         'inv': raw['inv'],
         'idx': raw['idx'],
     }
 
 
 def scan_items(data, engine):
-    """The editable balances with their engine row (inv, idx), bank first, then savings, then cash by character."""
+    """The editable balances with their engine row (inv, idx), bank first, then savings, then cash by character.
+    A row the engine marks ``empty`` holds no money row to edit, so it is left out like a balance of 0."""
     found = [raw for raw in call_engine(engine.money.scan, data)['items']
-             if raw['kind'] in KINDS and raw['inv'] in range(len(OWNERS))]
+             if raw['kind'] in KINDS and raw['inv'] in range(len(OWNERS)) and not raw.get('empty')]
     minimums = call_engine(floors, data, found, engine) if found else []
     items = [to_item(raw, floor) for raw, floor in zip(found, minimums)]
     return sorted(items, key=lambda item: (KINDS.index(item['kind']), item['inv'], item['idx']))
 
 
 def public(item):
-    return {key: item[key] for key in ('id', 'kind', 'owner', 'value', 'min', 'max', 'maxStacks')}
+    return {key: item[key] for key in ('id', 'kind', 'owner', 'value', 'min', 'max', 'maxStacks', 'tier', 'aboveLimit')}
 
 
 def read_money(data, engine):
-    """{'items': [{id, kind, owner, value, min, max, maxStacks}], 'note': None | 'zero_not_stored'}."""
+    """{'items': [{id, kind, owner, value, min, max, maxStacks, tier, aboveLimit}], 'note': None | 'zero_not_stored'}.
+
+    ``tier`` is the bank's BuckMe tier ('standard', 'silver', 'gold' or 'black'), None for every other balance.
+    ``aboveLimit`` is True when a balance holds more than its ``max``; the value is never clamped."""
     items = [public(item) for item in scan_items(data, engine)]
     return {'items': items, 'note': None if items else ZERO_NOT_STORED}
 

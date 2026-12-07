@@ -24,12 +24,20 @@
     condition: i < 3 ? null : 'Finish a story mission',
   }));
 
+  // bankAboveLimit: a bank holding more than its BuckMe tier's limit, listed unclamped (made-up amounts).
+  const BANK = options.bankAboveLimit
+    ? { value: 650000, aboveLimit: true }
+    : { value: 1200, aboveLimit: false };
   const MONEY = {
     items: [
-      { id: '0:912:bank', kind: 'bank', owner: 'family', value: 1200, max: 223844, maxStacks: 8723844, min: 1000 },
-      { id: '0:921:savings', kind: 'savings', owner: 'family', value: 500, max: 2000000, maxStacks: null, min: 0 },
-      { id: '0:970:cash', kind: 'cash', owner: 'lucia', value: 300, max: 20000, maxStacks: null, min: 0 },
-      { id: '1:288:cash', kind: 'cash', owner: 'jason', value: 150, max: 20000, maxStacks: null, min: 0 },
+      { id: '0:912:bank', kind: 'bank', owner: 'family', max: 500000, maxStacks: 9000000, min: 1000, tier: 'gold',
+        ...BANK },
+      { id: '0:921:savings', kind: 'savings', owner: 'family', value: 500, max: 2000000, maxStacks: null, min: 0,
+        tier: null, aboveLimit: false },
+      { id: '0:970:cash', kind: 'cash', owner: 'lucia', value: 300, max: 20000, maxStacks: null, min: 0, tier: null,
+        aboveLimit: false },
+      { id: '1:288:cash', kind: 'cash', owner: 'jason', value: 150, max: 20000, maxStacks: null, min: 0, tier: null,
+        aboveLimit: false },
     ],
     note: null,
   };

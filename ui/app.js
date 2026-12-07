@@ -518,7 +518,23 @@
         onclick: () => { setMoney(item, { to: 'max' }); render(); },
       }, t('money.toMax'))),
     );
-    return [row];
+    const notes = moneyNotes(item);
+    if (!notes.length) return [row];
+    row.classList.add('has-note');
+    return [row, h('tr', { class: `money-note${edit ? ' is-changed' : ''}` },
+      h('td', { colspan: '7' }, notes))];
+  }
+
+  // The bank's BuckMe tier, and a balance the engine reads above that tier's limit (shown unclamped).
+  function moneyNotes(item) {
+    const notes = [];
+    if (item.tier) {
+      notes.push(h('p', { class: 'small muted' }, t('money.tier', { tier: t(`tier.${item.tier}`) })));
+    }
+    if (item.kind === 'bank' && item.aboveLimit) {
+      notes.push(h('p', { class: 'small field-warn' }, t('money.aboveLimit', { max: num(item.max) })));
+    }
+    return notes;
   }
 
   function setMoney(item, edit) {
