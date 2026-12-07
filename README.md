@@ -19,14 +19,15 @@ GTA VI Save Lab is a free desktop app that edits **decrypted** GTA VI story-mode
 
 ## Video tutorials
 
-[![Watch the full tutorial on YouTube: MAX money in GTA VI on PS5 without jailbreak](https://img.youtube.com/vi/p83wIQeZahg/maxresdefault.jpg)](https://www.youtube.com/watch?v=p83wIQeZahg)
+[![Watch the full tutorial on YouTube: MAX money in GTA VI on PS5 without jailbreak](https://img.youtube.com/vi/D-oJakhgjRg/maxresdefault.jpg)](https://www.youtube.com/watch?v=D-oJakhgjRg)
 
-- ▶ **Full tutorial (3.5 min):** [MAX money in GTA VI on PS5 without jailbreak + all cheats unlocked (experimental)](https://www.youtube.com/watch?v=p83wIQeZahg)
-- ▶ **Short: back up your PS5 saves:** [youtube.com/shorts/UvvQN41IzMw](https://youtube.com/shorts/UvvQN41IzMw)
-- ▶ **Short: edit a GTA VI save:** [youtube.com/shorts/rixI1I3ozE8](https://youtube.com/shorts/rixI1I3ozE8)
-- ▶ **Short: load the edited save on your PS5:** [youtube.com/shorts/yiMRc-zOgNU](https://youtube.com/shorts/yiMRc-zOgNU)
+- ▶ **Full tutorial (3.5 min):** [MAX money in GTA VI on PS5 without jailbreak + all cheats unlocked (experimental)](https://www.youtube.com/watch?v=D-oJakhgjRg)
+- ▶ **Short: back up your PS5 saves:** [youtube.com/shorts/Uc3q78FvIQc](https://youtube.com/shorts/Uc3q78FvIQc)
+- ▶ **Short: edit a GTA VI save:** [youtube.com/shorts/xAtZPHhgaKU](https://youtube.com/shorts/xAtZPHhgaKU)
+- ▶ **Short: load the edited save on your PS5:** [youtube.com/shorts/EF4yBFnHOYs](https://youtube.com/shorts/EF4yBFnHOYs)
+- ▶ **1-minute overview:** [GTA VI Save Lab: free editor for GTA VI story saves](https://www.youtube.com/watch?v=5ML4EJAwyK4)
 
-En español: [tutorial completo](https://www.youtube.com/watch?v=Qldwy0EFGoc). The narration is an AI voice generated locally; questions are welcome in the video comments.
+En español: [tutorial completo](https://www.youtube.com/watch?v=0BGYkJ6Bp5w). The narration is an AI voice generated locally; questions are welcome in the video comments. All videos: [htsecurity on YouTube](https://www.youtube.com/@htsecuritygithub).
 
 ## How it works
 
