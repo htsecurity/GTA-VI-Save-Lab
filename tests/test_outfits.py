@@ -89,6 +89,8 @@ class OutfitsTest(fake.FakeEngineTest):
         by_slot = {s['slot']: s for s in lucia['slots']}
         self.assertEqual(by_slot['563e915a'], {'slot': '563e915a', 'number': 1, 'outfit': 'l-a', 'name': 'Night Shift',
                                                'empty': False, 'worn': False, 'leftover': False, 'removable': True})
+        # Numbered 1-10 as the game lists them: the hidden sixth slot is skipped, the unknown fifth one counted.
+        self.assertEqual([s['number'] for s in lucia['slots']], [1, 2, 3, 4, 6, 7, 8, 9, 10])
         self.assertEqual((by_slot[WORN]['worn'], by_slot[WORN]['removable']), (True, False))
         self.assertEqual((by_slot[LEFTOVER]['leftover'], by_slot[LEFTOVER]['removable']), (True, False))
         for slot in (fake.HIDDEN_SLOT, UNKNOWN, WORN, LEFTOVER, TRULY_EMPTY[0]):
@@ -199,20 +201,147 @@ class OutfitsTest(fake.FakeEngineTest):
                     {'outfits': {'lucia': {'add': ['l-b', 'l-c']}}}))
 
     def test_outfit_add_that_changes_unlocks_is_refused(self):
-        """Engine v1.54.0 raises owned garments listed at 0 in the unlock lists to 15 after an add (items.apply,
-        weaponunlocks.after_edit), not only the outfit's own. Save Lab keeps every step's rule: the unlock lists must
-        read back as they were, so such an add is refused and nothing is written (an owner call, docs/decisions.md)."""
+        """The backstop after the write: an engine whose combined write changes the unlock lists, though each add's own
+        dry run doesn't, is refused, and the message says nothing was written."""
         real_apply = self.engine.savedit.apply
 
         def raising_an_unlock(data, edits):
             result, log = real_apply(data, edits)
+            if len(edits.get('outfits', {}).get('lucia', {}).get('add', [])) < 2:
+                return result, log
             sections = fake.unpack_save(result)
             sections[fake.UNLOCKS][fake.STATES]['$data'][-1] = 15
             return fake.pack_save(sections), log
 
         with mock.patch.object(self.engine.savedit, 'apply', raising_an_unlock):
-            self.assert_lab_error('outfits_changed_unlocks', lambda: self.apply(
-                {'outfits': {'lucia': {'add': ['l-b']}}}))
+            error = self.assert_lab_error('outfits_changed_unlocks', lambda: self.apply(
+                {'outfits': {'lucia': {'add': ['l-b', 'l-c']}}}))
+        self.assertIn('nothing was written', i18n.translate('en', error.message_id, **error.values))
+        self.assertIn('no se ha escrito nada', i18n.translate('es', error.message_id, **error.values))
+
+    # Adds whose engine write also raises unlock-list entries (engine v1.54.0 items.apply -> weaponunlocks.after_edit)
+
+    def blocking_story(self, **lucia):
+        """Lucía's Beach Day garment and Jason's Swamp Run garment are listed at 0 in the unlock lists, so adding either
+        outfit raises them; Dock Worker's garment isn't listed."""
+        character = fake.outfit_character(fake.LUCIA_SLOTS, worn=WORN, **lucia)
+        return self.story_of(fake.outfits_fixture(lucia=character, garment_states={
+            fake.GARMENT_BEACH: 0, fake.GARMENT_SWAMP: 0, fake.GARMENT_DOCK: 15}))
+
+    def states(self, story):
+        report = core.inspect(story, self.engine)['outfits']
+        return {c['key']: {o['id']: o['state'] for o in c['outfits']} for c in report['characters']}
+
+    def test_add_that_changes_unlocks_is_reported_apart(self):
+        self.assertEqual(self.states(self.blocking_story()), {
+            'lucia': {'l-a': 'has', 'l-b': 'add', 'l-c': 'add', 'l-d': 'changes_unlocks', 'l-e': 'add'},
+            # Jason has no room: Swamp Run is still reported, as a replace would change the unlock lists too.
+            'jason': {'j-a': 'has', 'j-b': 'no_room', 'j-c': 'changes_unlocks'}})
+        # The plain reader (preview rows, apply's own checks) makes no dry run.
+        lucia = outfits.read_outfits(self.blocking_story().data, self.engine)['characters'][0]
+        self.assertEqual(next(o for o in lucia['outfits'] if o['id'] == 'l-d')['state'], 'add')
+
+    def test_owned_garment_already_at_zero_blocks_every_add_with_garments(self):
+        """As on one real save: an owned garment the unlock lists hold at 0 before any edit is raised by every add that
+        puts garments into the inventory, whoever's outfit it is."""
+        lucia = fake.outfit_character(fake.LUCIA_SLOTS, worn=WORN, owned=[fake.GARMENT_OLD])
+        story = self.story_of(fake.outfits_fixture(lucia=lucia, garment_states={fake.GARMENT_OLD: 0}))
+        self.assertEqual(self.states(story), {
+            'lucia': {'l-a': 'has', 'l-b': 'changes_unlocks', 'l-c': 'changes_unlocks', 'l-d': 'changes_unlocks',
+                      'l-e': 'add'},
+            'jason': {'j-a': 'has', 'j-b': 'no_room', 'j-c': 'changes_unlocks'}})
+
+    def test_inspect_and_save_agree_on_every_offered_add(self):
+        lucia = fake.outfit_character(fake.LUCIA_SLOTS, worn=WORN, owned=[fake.GARMENT_OLD])
+        stories = (self.story, self.blocking_story(),
+                   self.story_of(fake.outfits_fixture(lucia=lucia, garment_states={fake.GARMENT_OLD: 0})))
+        for story in stories:
+            for who, states in self.states(story).items():
+                for outfit_id, state in states.items():
+                    if state == 'has':
+                        continue
+                    clear = [] if state == 'add' else [next(s['slot'] for s in self.character(who, story)['slots']
+                                                            if s['removable'])]
+                    plan = {'outfits': {who: {'add': [outfit_id], 'clear': clear}}}
+                    with self.subTest(who=who, outfit_id=outfit_id, state=state):
+                        if state == 'changes_unlocks':
+                            self.assert_lab_error('outfit_changes_unlocks', lambda: self.apply(plan, story))
+                        else:
+                            data, _ = self.apply(plan, story)
+                            self.assertEqual(self.outfit_of(data, who, outfit_id)['state'], 'has')
+
+    def test_add_that_changes_unlocks_is_refused_before_anything_is_written(self):
+        story = self.blocking_story()
+        writes = []
+        real_apply = self.engine.savedit.apply
+
+        def recording(data, edits):
+            writes.append(sorted(edits))
+            return real_apply(data, edits)
+
+        with mock.patch.object(self.engine.savedit, 'apply', recording):
+            error = self.assert_lab_error('outfit_changes_unlocks', lambda: self.apply(
+                {'character': {'health': 50}, 'outfits': {'lucia': {'add': ['l-b', 'l-d']}}}, story),
+                who='Lucía', names='Beach Day')
+        # Only the outfits dry runs ran: no character write, no full outfits write.
+        self.assertTrue(writes)
+        self.assertTrue(all(keys == ['outfits'] for keys in writes))
+        for language, words in (('en', 'nothing was written'), ('es', 'no se ha escrito nada')):
+            with self.subTest(language=language):
+                text = i18n.translate(language, error.message_id, **error.values)
+                self.assertIn(words, text)
+                self.assertIn('Beach Day', text)
+
+    # Read-backs
+
+    def test_add_into_leftover_without_clear_is_experimental(self):
+        """Lucía with one truly empty slot and two leftovers (room 2): the second add lands in a leftover."""
+        slots = list(fake.LUCIA_SLOTS)
+        slots[8] = {'label': 'Officer', 'leftover': True}
+        story = self.story_of(fake.outfits_fixture(lucia=fake.outfit_character(slots, worn=WORN)))
+        section = self.section(story)
+        choice = outfits.check_plan(section, {'lucia': {'add': ['l-b', 'l-c']}})
+        self.assertEqual(choice['lucia']['place'], {'l-b': TRULY_EMPTY[0], 'l-c': LEFTOVER})
+        self.assertEqual(outfits.risk(choice, section), 'experimental')
+        self.assertEqual(outfits.risk(outfits.check_plan(section, {'lucia': {'add': ['l-b']}}), section), 'tested')
+
+    def test_add_without_a_place_is_never_held(self):
+        """An add the choice lists with no place entry fails the read-back unless it is held at its slot."""
+        data = self.story.data
+        self.assert_lab_error('outfits_verification', lambda: outfits.verify(
+            data, data, {'lucia': {'add': ['l-b'], 'clear': [], 'place': {}}}, self.engine), who='Lucía')
+
+    def test_later_step_that_moves_an_outfit_fails_verification(self):
+        """Every step after the outfits reads the outfit slots back again."""
+        real_apply = self.engine.savedit.apply
+
+        def completion_clearing_a_slot(data, edits):
+            result, log = real_apply(data, edits)
+            if 'completion' not in edits:
+                return result, log
+            sections = fake.unpack_save(result)
+            sections[fake.OUTFITS]['lucia']['slots']['6d89bedc'] = None
+            return fake.pack_save(sections), log
+
+        with mock.patch.object(self.engine.savedit, 'apply', completion_clearing_a_slot):
+            self.assert_lab_error('outfits_verification', lambda: self.apply(
+                {'outfits': {'lucia': {'add': ['l-b']}}, 'completion': {'parts': ['fencing']}}))
+
+    def test_outfits_step_that_moves_a_balance_fails_money_read_back(self):
+        story = self.story_of(fake.outfits_fixture(base=fake.money_fixture()))
+        real_apply = self.engine.savedit.apply
+
+        def outfits_spending(data, edits):
+            result, log = real_apply(data, edits)
+            if 'outfits' not in edits:
+                return result, log
+            sections = fake.unpack_save(result)
+            sections[fake.MONEY]['items'][2]['value'] -= 1
+            return fake.pack_save(sections), log
+
+        with mock.patch.object(self.engine.savedit, 'apply', outfits_spending):
+            self.assert_lab_error('money_verification', lambda: self.apply(
+                {'outfits': {'lucia': {'add': ['l-b']}}}, story))
 
     def test_problem_character_is_unavailable_only(self):
         jason = fake.outfit_character(fake.JASON_SLOTS, problem='outfits_layout')
@@ -237,12 +366,13 @@ class OutfitsTest(fake.FakeEngineTest):
         preview = call('preview', plan=plan)['result']
         self.assertEqual(preview['changes'], [
             {'label': 'Saved outfit slot 3 (Lucía)', 'from': 'Empty', 'to': 'Dock Worker (hood up)'},
-            {'label': 'Saved outfit slot 10 (Lucía)', 'from': 'Outfit', 'to': 'Empty'},
+            {'label': 'Saved outfit slot 9 (Lucía)', 'from': 'Outfit', 'to': 'Empty'},
         ])
         call('setLanguage', lang='es')
         spanish = call('preview', plan=plan)['result']['changes']
-        self.assertEqual([(row['label'], row['to']) for row in spanish], [
-            ('Hueco de conjunto 3 (Lucía)', 'Dock Worker (hood up)'), ('Hueco de conjunto 10 (Lucía)', 'Vacío')])
+        self.assertEqual(spanish, [
+            {'label': 'Hueco de conjunto 3 (Lucía)', 'from': 'Vacío', 'to': 'Dock Worker (hood up)'},
+            {'label': 'Hueco de conjunto 9 (Lucía)', 'from': 'Conjunto', 'to': 'Vacío'}])
         output = self.path / 'outfits.jsav'
         self.assertIn('result', call('save', plan=plan, output=str(output)))
         reopened = Service(lambda: self.engine)
@@ -286,12 +416,24 @@ class OutfitsTest(fake.FakeEngineTest):
         base = core.inspect(self.story_of(fake.fixture()), self.engine)['outfits']
         self.assertEqual([c['problem'] for c in base['characters']], ['outfits_layout', 'outfits_layout'])
 
+    def test_no_room_message_reads_for_any_room(self):
+        lucia = self.character('lucia')
+        for room in (0, 1, 2):
+            with self.subTest(room=room):
+                error = self.assert_lab_error('outfit_no_room', lambda: outfits.check_character(
+                    {**lucia, 'room': {**lucia['room'], 'empty': room}}, {'add': ['l-b', 'l-c', 'l-d']}), room=room)
+                self.assertIn(f"Lucía’s free saved-outfit slots: {room}. The plan adds 3.",
+                              i18n.translate('en', error.message_id, **error.values))
+                self.assertIn(f'Huecos libres de Lucía para conjuntos guardados: {room}. El plan añade 3.',
+                              i18n.translate('es', error.message_id, **error.values))
+
     def test_outfit_messages_exist_in_both_languages(self):
         values = {'who': 'Lucía', 'id': 'l-b', 'name': 'Dock Worker', 'slot': 'fd375f91', 'room': 2, 'count': 3,
-                  'number': 3, 'owner': 'Lucía'}
+                  'number': 3, 'owner': 'Lucía', 'names': 'Beach Day'}
         for message_id in ('outfits_list', 'unknown_outfit', 'outfit_slot_not_removable', 'outfit_already_saved',
-                           'outfit_no_room', 'outfits_verification', 'outfits_changed_unlocks', 'change_outfit_slot',
-                           'change_outfit_empty', 'change_outfit_saved'):
+                           'outfit_no_room', 'outfits_verification', 'outfits_changed_unlocks',
+                           'outfit_changes_unlocks', 'change_outfit_slot', 'change_outfit_empty',
+                           'change_outfit_saved', 'change_outfit_default'):
             with self.subTest(message_id=message_id):
                 spanish, english = (i18n.translate(lang, message_id, **values) for lang in ('es', 'en'))
                 self.assertNotEqual(spanish, english)

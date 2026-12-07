@@ -11,6 +11,13 @@ engine runs, and every slot is read back after the edit.
 Labels (CONTRIBUTING): the engine's notes record PS5 tests of adds of the tested outfits into empty slots, so only an
 edit made of such adds is ``tested``; any removal, and any add into a leftover or a cleared slot, is ``experimental``.
 The worn slot, the hidden slot and slots the engine doesn't know (``unknown``) are never offered for removal.
+
+Unlock lists: an add puts the outfit's catalogue garments the character lacks into the inventory through items.apply,
+which also runs weaponunlocks.after_edit: every garment or weapon variant a character owns that the unlock lists hold
+at 0 goes to 15, the outfit's own and any other. Save Lab keeps every step's rule that the unlock lists read back
+unchanged (docs/decisions.md), so the inspect report makes a dry run of each offered add that brings garments and
+reports the ones that would change them as ``changes_unlocks``, and core.apply refuses such an add before anything is
+written (outfit_changes_unlocks).
 """
 
 from savelab.errors import LabError, call_engine
@@ -24,6 +31,10 @@ SLOT_DIGITS = 8
 # inventory, where an add's catalogue garments go first (itemsProblem).
 ITEMS_PROBLEM = 'items'
 ROOM_KEYS = ('free', 'empty', 'leftovers', 'inUse', 'over')
+# The report's state for an outfit whose add would also change the unlock lists (see the module notes).
+CHANGES_UNLOCKS = 'changes_unlocks'
+# The name the game gives an outfit a player saves (engine outfits.label_name).
+DEFAULT_LABEL = 'Outfit'
 
 
 def display_name(outfit):
@@ -33,53 +44,126 @@ def display_name(outfit):
     return f"{outfit['name']} ({variant.replace('_', ' ')})" if variant else outfit['name']
 
 
-def outfit_state(outfit, room):
+def outfit_state(outfit, room, blocked):
     if outfit['state'] == 'has':
         return 'has'
+    if outfit['id'] in blocked:
+        return CHANGES_UNLOCKS
     return 'add' if room['free'] > 0 else 'no_room'
 
 
-def public_slot(entry):
+def is_removable(entry):
+    """Holds an outfit, is listed by the game, isn't worn and is one the engine knows."""
+    return not entry['empty'] and entry['listed'] and not entry['worn'] and not entry['unknown']
+
+
+def public_slot(entry, number):
     return {
         'slot': entry['slot'],
-        'number': entry['number'],
+        'number': number,
         'outfit': entry['has'],
         'name': entry['labelName'],
         'empty': entry['empty'],
         'worn': entry['worn'],
         'leftover': entry['leftover'],
-        # Holds an outfit, is listed by the game, isn't worn and is one the engine knows.
-        'removable': not entry['empty'] and entry['listed'] and not entry['worn'] and not entry['unknown'],
+        'removable': is_removable(entry),
     }
 
 
-def public_character(raw, limit):
+def offered_outfits(raw):
+    return [o for o in raw['outfits'] if o['tested'] and not o.get('story')]
+
+
+def public_character(raw, limit, blocked=frozenset()):
     problem = raw['problem'] or (ITEMS_PROBLEM if raw['itemsProblem'] else None)
     character = {'key': raw['key'], 'name': raw['name'], 'problem': problem}
     if problem:
         return {**character, 'room': None, 'outfits': [], 'slots': []}
     room = {**{key: raw[key] for key in ROOM_KEYS}, 'limit': limit}
-    offered = [o for o in raw['outfits'] if o['tested'] and not o.get('story')]
+    # Numbered 1-10 as the game lists them (the hidden sixth slot skipped); the hidden slot and slots the engine
+    # doesn't know are left out, since they are never offered.
+    listed = [entry for entry in raw['outfitSlots'] if entry['listed']]
     return {
         **character,
         'room': room,
-        'outfits': [{'id': o['id'], 'name': o['name'], 'variant': o['variant'], 'state': outfit_state(o, room),
-                     'slot': o['at']} for o in offered],
-        # The hidden slot and slots the engine doesn't know are left out: they are never offered.
-        'slots': [public_slot(entry) for entry in raw['outfitSlots'] if entry['listed'] and not entry['unknown']],
+        'outfits': [{'id': o['id'], 'name': o['name'], 'variant': o['variant'],
+                     'state': outfit_state(o, room, blocked), 'slot': o['at']} for o in offered_outfits(raw)],
+        'slots': [public_slot(entry, number) for number, entry in enumerate(listed, 1) if not entry['unknown']],
     }
 
 
-def read_outfits(data, engine):
+def brings_garments(outfit):
+    """True when an add of this outfit puts catalogue garments into the inventory (items.apply), the one part of an
+    add that can also change the unlock lists."""
+    return any(garment['catalog'] and not garment['owned'] for garment in outfit['garments'])
+
+
+def unlock_probe(data, engine, snapshot):
+    """changes(who, edit) -> True when the engine's own write of that one character's outfits edit on data changes
+    snapshot (the unlock lists and the cheats, as every step compares them). A dry run: the bytes are dropped. An
+    edit the engine refuses counts as no change, so the save itself reports the refusal."""
+    before = snapshot(data)
+
+    def changes(who, edit):
+        try:
+            result, _ = call_engine(engine.savedit.apply, data, {'outfits': {who: edit}})
+        except LabError:
+            return False
+        return snapshot(result) != before
+    return changes
+
+
+def single_add(outfit_id, slot, clear):
+    return {'add': [outfit_id], 'clear': [slot] if clear else [], 'place': {outfit_id: slot}}
+
+
+def trial_add(raw, outfit_id, limit):
+    """The one-outfit edit the report's dry run tries: into the first vacant listed slot while there is room (truly
+    empty first, as check_plan places it), else as a replace of the first removable slot; None when no plan could add
+    it."""
+    slots = [entry for entry in raw['outfitSlots'] if entry['listed'] and not entry['unknown']]
+    vacant = [e for e in slots if e['empty'] and not e['leftover']] + [e for e in slots if e['leftover']]
+    if raw['free'] > 0 and vacant:
+        return single_add(outfit_id, vacant[0]['slot'], clear=False)
+    removable = [entry['slot'] for entry in slots if is_removable(entry)]
+    room = {**{key: raw[key] for key in ROOM_KEYS}, 'limit': limit}
+    if removable and room_for(room, 1) > 0:
+        return single_add(outfit_id, removable[0], clear=True)
+    return None
+
+
+def blocked_outfits(raw, limit, changes):
+    """The ids of one character's offered outfits not held yet whose add alone would change the unlock lists."""
+    if raw['problem'] or raw['itemsProblem']:
+        return frozenset()
+    blocked = set()
+    for outfit in offered_outfits(raw):
+        if outfit['state'] == 'has' or not brings_garments(outfit):
+            continue
+        trial = trial_add(raw, outfit['id'], limit)
+        if trial and changes(raw['key'], trial):
+            blocked.add(outfit['id'])
+    return frozenset(blocked)
+
+
+def read_outfits(data, engine, snapshot=None):
     """{'characters': [{key, name, problem, room, outfits, slots}]}, Lucía then Jason.
 
     ``problem`` is None, 'outfits_layout' or 'items'; a character with a problem has no room, outfits or slots.
     ``room``: {free, empty (listed vacant slots, leftovers included), leftovers, inUse (the hidden slot included),
     over, limit}. ``outfits``: the tested, non-story outfits, each {id, name, variant, state: 'has' | 'add' |
-    'no_room', slot: where the save holds it, or None}. ``slots``: the listed slots the engine knows, each {slot,
-    number, outfit, name, empty, worn, leftover, removable}."""
+    'no_room' | 'changes_unlocks', slot: where the save holds it, or None}. ``slots``: the listed slots the engine
+    knows, each {slot, number (1-10, as the game lists them), outfit, name, empty, worn, leftover, removable}.
+
+    With snapshot (data -> the unlock lists and cheats), an outfit not held yet whose add alone would change them
+    reads ``changes_unlocks``, whatever the room (a dry run of each add that brings garments, for the inspect report
+    only). Without it no dry run is made, and such an outfit reads 'add' or 'no_room'."""
     raw = call_engine(engine.outfits.read, data)
-    return {'characters': [public_character(character, raw['limit']) for character in raw['characters']]}
+    changes = unlock_probe(data, engine, snapshot) if snapshot else None
+    return {'characters': [
+        public_character(character, raw['limit'],
+                         blocked_outfits(character, raw['limit'], changes) if changes else frozenset())
+        for character in raw['characters']]}
 
 
 def bad_list():
@@ -166,6 +250,20 @@ def check_character(character, spec):
     return {'add': adds, 'clear': clears, 'place': placement(character, adds, clears)}
 
 
+def check_unlocks(data, choice, snapshot, engine):
+    """Refuse, before anything is written, an add of the choice whose engine write alone would change the unlock lists
+    or the cheats (outfit_changes_unlocks, naming the outfits): the report's dry run, at the slot the plan gives it."""
+    raw = {character['key']: character for character in call_engine(engine.outfits.read, data)['characters']}
+    changes = unlock_probe(data, engine, snapshot)
+    for who, edit in choice.items():
+        by_id = {outfit['id']: outfit for outfit in raw[who]['outfits']}
+        blocked = [by_id[outfit_id] for outfit_id in edit['add'] if brings_garments(by_id[outfit_id]) and changes(
+            who, single_add(outfit_id, edit['place'][outfit_id], clear=edit['place'][outfit_id] in edit['clear']))]
+        if blocked:
+            raise LabError('outfit_changes_unlocks', who=OWNER_NAMES[who],
+                           names=', '.join(display_name(outfit) for outfit in blocked))
+
+
 def check_plan(section, value):
     """The engine's choice for a plan's outfits value, checked against read_outfits' section:
     {who: {'add': [ids], 'clear': [slots], 'place': {id: slot}}} for each character the plan adds to or clears.
@@ -196,8 +294,8 @@ def slots_by_key(character):
 
 
 def character_holds(before, after, edit):
-    """True when one character's slots read back as planned: each add held at its slot, each cleared slot (one no add
-    went into) empty, and every other slot exactly as it was."""
+    """True when one character's slots read back as planned: each add held at the slot its place names (an add with
+    no place never holds), each cleared slot (one no add went into) empty, and every other slot exactly as it was."""
     if after['problem'] != before['problem']:
         return False
     was, now = slots_by_key(before), slots_by_key(after)
@@ -206,9 +304,9 @@ def character_holds(before, after, edit):
     places = edit.get('place', {})
     cleared = set(edit.get('clear', [])) - set(places.values())
     outfits = {outfit['id']: outfit for outfit in after['outfits']}
-    for outfit_id, slot in places.items():
-        outfit = outfits.get(outfit_id)
-        if outfit is None or outfit['state'] != 'has' or outfit['at'] != slot or now[slot]['empty']:
+    for outfit_id in edit.get('add', []):
+        slot, outfit = places.get(outfit_id), outfits.get(outfit_id)
+        if slot not in now or outfit is None or outfit['state'] != 'has' or outfit['at'] != slot or now[slot]['empty']:
             return False
     for slot in cleared:
         if not now[slot]['empty'] or now[slot]['leftover'] or now[slot]['unknown']:

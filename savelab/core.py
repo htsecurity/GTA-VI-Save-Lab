@@ -179,7 +179,7 @@ def inspect(story, engine, list_cheats=False):
         'cheats': cheats_section(cheats_or_none(data, engine), list_cheats),
     }
     report['money'] = isolated(money.read_money, data, engine)
-    report['outfits'] = isolated(outfits.read_outfits, data, engine)
+    report['outfits'] = isolated(outfits.read_outfits, data, engine, lambda b: unlock_snapshot(b, engine))
     report['completion'] = isolated(completion.read_completion, data, engine)
     report['stats'] = isolated(stats.read_summary, data, engine)
     report['limits'] = engine_limits(engine)
@@ -418,6 +418,11 @@ def apply_money(data, story, cheats, plan, engine):
     return result, log, (before, targets)
 
 
+def unlock_snapshot(data, engine):
+    """The unlock lists and the cheats, as every step compares them before and after its write."""
+    return parse_story(data, engine), cheats_or_none(data, engine)
+
+
 def apply_outfits(data, story, cheats, choice, engine):
     """Add and clear saved outfits on top of data (choice from outfits.check_plan), check that every outfit slot reads
     back as planned and that unlocks, cheats and balances are untouched, and return (bytes, log). An add's catalogue
@@ -494,6 +499,8 @@ def apply(story, plan, engine):
         raise LabError(CHEATS_UNAVAILABLE)
     choice = (outfits.check_plan(outfits.read_outfits(story.data, engine), plan['outfits'])
               if outfits.has_edits(plan.get('outfits')) else None)
+    if choice:
+        outfits.check_unlocks(story.data, choice, lambda b: unlock_snapshot(b, engine), engine)
     result = story.data
     log = []
     world = build_world(story.data, plan.get('character', {}), engine)

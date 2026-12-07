@@ -324,12 +324,18 @@ OUTFIT_SLOTS = ('563e915a', '6d89bedc', '880274e1', '9c0b9d3b', '9dc7a0b3', 'a12
                 'e251a9c6', 'fd375f91', 'fefd631d')
 HIDDEN_SLOT = 'a1205245'
 OUTFIT_LIMIT = 10
-# The catalogue: per outfit its character, name, variant, source slot, and whether it is tested on a PS5 or a story one.
+# Catalogue garments (hex, as the engine's garment ids and the unlock lists' ids); made up.
+GARMENT_DOCK, GARMENT_BEACH, GARMENT_SWAMP, GARMENT_OLD = '7a000001', '7a000002', '7a000003', '7a000009'
+# The catalogue: per outfit its character, name, variant, source slot, whether it is tested on a PS5 or a story one, and
+# its catalogue garments (an add puts the ones the character lacks into the inventory, as items.apply does).
 OUTFIT_CATALOGUE = (
     {'id': 'l-a', 'who': 'lucia', 'name': 'Night Shift', 'variant': None, 'slot': '563e915a', 'tested': True},
-    {'id': 'l-b', 'who': 'lucia', 'name': 'Dock Worker', 'variant': 'hood_up', 'slot': '6d89bedc', 'tested': True},
-    {'id': 'l-c', 'who': 'lucia', 'name': 'Dock Worker', 'variant': 'hood_down', 'slot': '880274e1', 'tested': True},
-    {'id': 'l-d', 'who': 'lucia', 'name': 'Beach Day', 'variant': None, 'slot': '9c0b9d3b', 'tested': True},
+    {'id': 'l-b', 'who': 'lucia', 'name': 'Dock Worker', 'variant': 'hood_up', 'slot': '6d89bedc', 'tested': True,
+     'garments': (GARMENT_DOCK,)},
+    {'id': 'l-c', 'who': 'lucia', 'name': 'Dock Worker', 'variant': 'hood_down', 'slot': '880274e1', 'tested': True,
+     'garments': (GARMENT_DOCK,)},
+    {'id': 'l-d', 'who': 'lucia', 'name': 'Beach Day', 'variant': None, 'slot': '9c0b9d3b', 'tested': True,
+     'garments': (GARMENT_BEACH,)},
     {'id': 'l-e', 'who': 'lucia', 'name': 'Road Trip', 'variant': None, 'slot': '9dc7a0b3', 'tested': True},
     {'id': 'l-u', 'who': 'lucia', 'name': 'Untested Look', 'variant': None, 'slot': 'b8a05664', 'tested': False},
     # A story outfit marked tested here (no real one is), so the story filter is what leaves it out.
@@ -337,7 +343,8 @@ OUTFIT_CATALOGUE = (
      'story': True},
     {'id': 'j-a', 'who': 'jason', 'name': 'Fishing Trip', 'variant': None, 'slot': '563e915a', 'tested': True},
     {'id': 'j-b', 'who': 'jason', 'name': 'Work Boots', 'variant': None, 'slot': '6d89bedc', 'tested': True},
-    {'id': 'j-c', 'who': 'jason', 'name': 'Swamp Run', 'variant': None, 'slot': '880274e1', 'tested': True},
+    {'id': 'j-c', 'who': 'jason', 'name': 'Swamp Run', 'variant': None, 'slot': '880274e1', 'tested': True,
+     'garments': (GARMENT_SWAMP,)},
     {'id': 'j-u', 'who': 'jason', 'name': 'Untested Coat', 'variant': None, 'slot': 'b8a05664', 'tested': False},
 )
 OUTFIT_BY_ID = {outfit['id']: outfit for outfit in OUTFIT_CATALOGUE}
@@ -351,18 +358,25 @@ LUCIA_SLOTS = ({'outfit': 'l-a'}, SAVED, None, {'label': 'Nudist', 'leftover': T
 JASON_SLOTS = ({'outfit': 'j-a'}, SAVED, SAVED, SAVED, SAVED, None, SAVED, SAVED, SAVED, SAVED, SAVED)
 
 
-def outfit_character(slots, worn=None, problem=None, items_problem=None):
-    return {'slots': dict(zip(OUTFIT_SLOTS, slots)), 'worn': worn, 'problem': problem, 'itemsProblem': items_problem}
+def outfit_character(slots, worn=None, problem=None, items_problem=None, owned=()):
+    """One character's saved outfits; owned: the catalogue garments its inventory holds."""
+    return {'slots': dict(zip(OUTFIT_SLOTS, slots)), 'worn': worn, 'problem': problem, 'itemsProblem': items_problem,
+            'owned': list(owned)}
 
 
-def outfits_fixture(lucia=None, jason=None, base=None):
+def outfits_fixture(lucia=None, jason=None, base=None, garment_states=None):
     """fixture() (or base) with a saved-outfits section: by default Lucía's and Jason's slots above, Lucía wearing
-    slot 7 (b8a05664)."""
+    slot 7 (b8a05664). garment_states ({garment hex: state}) lists those garments in the unlock lists; by default none
+    is listed, so no add changes them."""
     sections = unpack_save(base or fixture())
     sections[OUTFITS] = {
         'lucia': lucia or outfit_character(LUCIA_SLOTS, worn='b8a05664'),
         'jason': jason or outfit_character(JASON_SLOTS),
     }
+    lists = sections[UNLOCKS]
+    for garment, state in (garment_states or {}).items():
+        lists[IDS]['$data'].append(signed32(int(garment, 16)))
+        lists[STATES]['$data'].append(state)
     return pack_save(sections)
 
 
@@ -389,7 +403,12 @@ def outfit_room(slots):
             'leftovers': sum(1 for record in slots.values() if record and record.get('leftover'))}
 
 
-def outfit_entries(who, slots, room):
+def outfit_garments(outfit, owned):
+    return [{'id': garment, 'state': '00000000', 'catalog': True, 'owned': garment in owned, 'n': None}
+            for garment in outfit.get('garments', ())]
+
+
+def outfit_entries(who, slots, room, owned=()):
     held = {record['outfit']: slot for slot, record in slots.items() if record and 'outfit' in record} \
         if slots is not None else {}
     entries = []
@@ -398,7 +417,7 @@ def outfit_entries(who, slots, room):
         state = None if room is None else 'has' if at else 'add' if room['free'] else 'slot_in_use'
         entry = {'id': outfit['id'], 'name': outfit['name'], 'variant': outfit['variant'], 'number': number,
                  'slot': outfit['slot'], 'src': 'leonida' if outfit['tested'] else 'mega', 'tested': outfit['tested'],
-                 'state': state, 'at': at, 'garments': []}
+                 'state': state, 'at': at, 'garments': outfit_garments(outfit, owned)}
         if outfit.get('story'):
             entry['story'] = True
         entries.append(entry)
@@ -424,7 +443,7 @@ def outfits_read(data):
                      'outfitSlots': None if problem else [
                          outfit_slot_entry(n, slot, record, saved.get('worn'))
                          for n, (slot, record) in enumerate(slots.items(), 1)],
-                     'outfits': outfit_entries(who, slots, room)}
+                     'outfits': outfit_entries(who, slots, room, saved.get('owned', ()))}
         characters.append(character)
     return {'feature': 'outfits', 'characters': characters, 'slots': len(OUTFIT_SLOTS), 'limit': OUTFIT_LIMIT,
             'itemLimit': 4095, 'itemMax': 5328, 'risk': 'experimental'}
@@ -472,8 +491,35 @@ def outfit_plan(slots, adds, clears, places):
     return target
 
 
+GARMENT_OWNED = 15
+
+
+def sweep_garment_unlocks(sections):
+    """Like weaponunlocks.after_edit, which items.apply runs: every garment any character owns that the unlock lists
+    hold at 0 goes to 15, the outfit's own and any other."""
+    owned = {int(garment, 16) for saved in sections[OUTFITS].values() for garment in saved.get('owned', ())}
+    lists = sections[UNLOCKS]
+    for index, key in enumerate(lists[IDS]['$data']):
+        if key & 0xffffffff in owned and lists[STATES]['$data'][index] == 0:
+            lists[STATES]['$data'][index] = GARMENT_OWNED
+
+
+def add_outfit_garments(sections, who, added):
+    """Like outfits.apply's first step: the written outfits' garments the character lacks go into its inventory
+    (items.apply), and then the unlock sweep runs. True when any garment was added."""
+    saved = sections[OUTFITS][who]
+    lacking = [garment for outfit in added for garment in OUTFIT_BY_ID[outfit].get('garments', ())
+               if garment not in saved.get('owned', ())]
+    if not lacking:
+        return False
+    saved['owned'] = [*saved.get('owned', ()), *dict.fromkeys(lacking)]
+    sweep_garment_unlocks(sections)
+    return True
+
+
 def outfits_apply(data, choice):
-    """Like outfits.apply: clears and adds, the worn slot never cleared, and adds that don't fit silently skipped."""
+    """Like outfits.apply: clears and adds, the worn slot never cleared, adds that don't fit silently skipped, and the
+    added outfits' lacking garments put into the inventory first."""
     sections = unpack_save(data)
     log = []
     for who, (adds, clears, places) in outfit_choice(choice).items():
@@ -484,6 +530,7 @@ def outfits_apply(data, choice):
         target = outfit_plan(saved['slots'], adds, clears, places)
         saved['slots'].update(target)
         added = [(record['outfit'], slot) for slot, record in target.items() if record]
+        add_outfit_garments(sections, who, [outfit for outfit, _ in added])
         log.append({'what': 'outfits', 'label': f'Saved outfits added ({who})', 'character': who,
                     'outfits': [i for i, _ in added], 'slots': [slot for _, slot in added],
                     'cleared': [slot for slot, record in target.items() if record is None]})

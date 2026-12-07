@@ -35,12 +35,15 @@ def money_rows(before, after, entries, engine, language):
 
 
 def slot_text(entry, offered, language):
-    """What an outfit slot holds, as the preview says it: Empty, the outfit's name (with its variant) or the name the
-    game shows for the slot, else "Saved outfit"."""
+    """What an outfit slot holds, as the preview says it: Empty, the outfit's name (with its variant), the game's own
+    name for a player's outfit ("Outfit", in the preview's language), the name the game shows for the slot, else
+    "Saved outfit"."""
     if entry['empty'] and not entry['leftover']:
         return translate(language, 'change_outfit_empty')
     if entry['outfit'] in offered:
         return outfits.display_name(offered[entry['outfit']])
+    if entry['name'] == outfits.DEFAULT_LABEL:
+        return translate(language, 'change_outfit_default')
     return entry['name'] or translate(language, 'change_outfit_saved')
 
 

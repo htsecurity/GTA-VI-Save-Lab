@@ -131,15 +131,24 @@ MESSAGES = {
                                   'lists, and that the character isn’t wearing, can be removed.'),
     'outfit_already_saved': ('{who} ya tiene el conjunto {name} en este guardado.',
                              '{who} already has the outfit {name} in this save.'),
-    'outfit_no_room': ('{who} tiene sitio para {room} conjuntos guardados más y el plan añade {count}. Quita '
-                       'alguno o vacía antes un hueco.',
-                       '{who} has room for {room} more saved outfits, and the plan adds {count}. Take some out, or '
-                       'empty a slot first.'),
+    'outfit_no_room': ('Huecos libres de {who} para conjuntos guardados: {room}. El plan añade {count}. Quita alguno '
+                       'o vacía antes un hueco.',
+                       '{who}’s free saved-outfit slots: {room}. The plan adds {count}. Take some out, or empty a '
+                       'slot first.'),
     'outfits_verification': ('Los conjuntos guardados de {who} no coinciden con lo previsto tras el cambio, así que no '
                              'se ha escrito nada.',
                              '{who}’s saved outfits don’t read back as planned, so nothing was written.'),
-    'outfits_changed_unlocks': ('Los cambios de conjuntos alteraron datos de desbloqueo.',
-                                'Outfit changes altered unlock data.'),
+    'outfits_changed_unlocks': ('Los cambios de conjuntos también cambiarían los datos de desbloqueo del guardado, que '
+                                'Save Lab deja como están, así que no se ha escrito nada. Añade los conjuntos de uno '
+                                'en uno para ver cuál lo provoca.',
+                                'The outfit changes would also change the save’s unlock data, which Save Lab leaves as '
+                                'it is, so nothing was written. Add the outfits one at a time to find the one that '
+                                'does it.'),
+    'outfit_changes_unlocks': ('Añadir estos conjuntos a {who} también cambiaría los datos de desbloqueo del guardado, '
+                               'que Save Lab deja como están, así que no se ha escrito nada. Desmárcalos y vuelve a '
+                               'intentarlo: {names}.',
+                               'Adding these outfits for {who} would also change the save’s unlock data, which Save '
+                               'Lab leaves as it is, so nothing was written. Untick them and try again: {names}.'),
     'completion_parts': ('completion.parts debe ser "tested" o una lista de nombres de partes.',
                          'completion.parts must be "tested" or a list of part names.'),
     'unknown_completion_part': ('Parte de completado desconocida: {part}.', 'Unknown completion part: {part}.'),
@@ -194,6 +203,8 @@ MESSAGES = {
     'change_outfit_slot': ('Hueco de conjunto {number} ({owner})', 'Saved outfit slot {number} ({owner})'),
     'change_outfit_empty': ('Vacío', 'Empty'),
     'change_outfit_saved': ('Conjunto guardado', 'Saved outfit'),
+    # The name the game gives an outfit a player saves ("Outfit" in the English game).
+    'change_outfit_default': ('Conjunto', 'Outfit'),
     'change_savings': ('Ahorros familiares', 'Family Savings'),
     'change_cash': ('Efectivo ({owner})', 'Cash ({owner})'),
     'change_completion': ('100 % de completado', '100% completion'),
