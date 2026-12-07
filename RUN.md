@@ -65,4 +65,5 @@ Each script fetches the bundled Python for its targets first. Builds are not pai
 
 ```sh
 node scripts/readme_screenshots.mjs   # writes docs/screenshots/*.png from the fake bridge
+node scripts/readme_banner.mjs        # writes docs/images/banner-en.png and banner-es.png (1280x640) from the fake bridge
 ```

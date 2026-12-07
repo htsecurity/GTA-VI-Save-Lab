@@ -11,7 +11,8 @@
   const PLAYERS = ['lucia', 'jason'];
   const CAPACITIES = ['healthmax', 'staminamax', 'meleestaminamax', 'specialabilitymax'];
   const LEVELS = ['muscle', 'cardio', 'focus'];
-  // Clean (Professional baseline). The profile and health ranges are the engine's, from the report's limits.
+  // The clean score (0); a PS5 showed +4, not 0, as Professional. The profile and health ranges are the engine's,
+  // from the report's limits.
   const PROFILE_CLEAN = 0;
   // The engine's body value problems that the Max out attributes write repairs (levels.read body.problems).
   const BODY_REPAIRED = ['above_top', 'body_value'];

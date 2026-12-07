@@ -292,7 +292,7 @@ test('money: the stacks switch raises the ceiling and is sent with the plan', as
 test('characters: profile preset, health and armour', async ({ page }) => {
   await openSave(page);
   await page.getByRole('tab', { name: 'Characters' }).click();
-  await page.getByRole('button', { name: 'Clean (Professional baseline): Lucía' }).click();
+  await page.getByRole('button', { name: 'Clean score (0): Lucía' }).click();
   await expect(page.getByRole('spinbutton', { name: 'Criminal profile: Lucía' })).toHaveValue('0');
   await page.getByRole('spinbutton', { name: 'Criminal profile: Jason' }).fill('-40');
   await page.getByRole('spinbutton', { name: 'Health' }).fill('250');
@@ -751,7 +751,7 @@ test('characters: unreadable attributes and profiles offer no edits, and the res
   await expect(page.getByTestId('risk-maxAttributes')).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Max out attributes for both' })).toHaveCount(0);
   await expect(page.getByRole('spinbutton', { name: /Criminal profile/ })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /Clean \(Professional baseline\)/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Clean score \(0\)/ })).toHaveCount(0);
   await expect(page.getByRole('tabpanel').getByText('Not available for this save')).toHaveCount(6);
   await page.getByRole('checkbox', { name: 'Fill armour' }).check();
   await page.getByRole('button', { name: 'Save edited copy' }).click();
@@ -787,9 +787,9 @@ test('characters: one unreadable profile leaves the other player editable', asyn
     jason: { profile: -12.5, skills: [40, 40, 40, 40, 40, 40, 40, 40] } } } });
   await page.getByRole('tab', { name: 'Characters' }).click();
   await expect(page.getByRole('spinbutton', { name: 'Criminal profile: Lucía' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Clean (Professional baseline): Lucía' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Clean score (0): Lucía' })).toHaveCount(0);
   await expect(page.getByTestId('profile-unavailable-lucia')).toHaveText('Not available for this save');
-  await page.getByRole('button', { name: 'Clean (Professional baseline): Jason' }).click();
+  await page.getByRole('button', { name: 'Clean score (0): Jason' }).click();
   await page.getByRole('button', { name: 'Save edited copy' }).click();
   expect((await lastSave(page)).plan).toEqual({ character: { profiles: { jason: 0 } } });
 });

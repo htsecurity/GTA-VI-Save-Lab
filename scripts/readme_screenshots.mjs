@@ -52,8 +52,8 @@ const SHOTS = [
   { file: 'money.png', tab: 'Money' },
   { file: 'completion.png', tab: 'Completion', prepare: selectTestedParts },
   { file: 'cheats.png', tab: 'Cheats' },
-  // Taller, so the first edit's hint isn't cut off behind the sticky save bar.
-  { file: 'characters.png', tab: 'Characters', viewport: { width: 1280, height: 900 } },
+  // Taller, so the first two edits' hints (the profile one wraps) aren't cut off behind the sticky save bar.
+  { file: 'characters.png', tab: 'Characters', viewport: { width: 1280, height: 920 } },
   { file: 'outfits.png', tab: 'Outfits', viewport: OUTFITS_VIEWPORT, maxBytes: OUTFITS_MAX_BYTES, prepare: tickOneOutfit },
   { file: 'overview-dark.png', tab: 'Overview', colorScheme: 'dark' },
   { file: 'es-money.png', tab: 'Dinero', locale: 'es-ES', open: 'Abrir partida' },
